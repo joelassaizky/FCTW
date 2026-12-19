@@ -1,0 +1,1 @@
+{"name":"headline-remix","private":true,"type":"module","scripts":{"test":"node scripts/test.mjs","fetch":"node scripts/fetch-airtable.mjs","serve":"python3 -m http.server -d site 8000"}}

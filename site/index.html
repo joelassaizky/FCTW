@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Headline Remix</title><link rel="stylesheet" href="style.css"></head>
+<body><main>
+<h1>Headline Remix</h1>
+<p class="sub" id="meta">Loading headlines…</p>
+<div class="controls">
+  <label>Mode
+    <select id="mode">
+      <option value="markov">Markov – word-by-word blend</option>
+      <option value="splice">Splice – swap halves (: – , and)</option>
+      <option value="frame">Frame – drop one headline's subject into another's</option>
+    </select></label>
+  <label>Seed word (optional) <input id="seed" placeholder="e.g. council"></label>
+  <label>How many <input id="n" type="number" min="1" max="20" value="5"></label>
+  <button id="go">Remix</button>
+</div>
+<ol id="out"></ol>
+<p class="hint">Click a headline to copy it. ★ saves it below.</p>
+<h2>Saved</h2><ul id="saved"></ul>
+</main><script src="remix.js"></script><script src="app.js"></script></body></html>
