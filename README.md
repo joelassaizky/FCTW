@@ -13,3 +13,6 @@ Static (GitHub Pages–compatible) headline generator. It remixes every headline
 
 ## Local
 `npm test` · `npm run serve` (http://localhost:8000) · `AIRTABLE_TOKEN=… npm run fetch`
+
+## Fonts
+`site/fonts/Anton-Regular.ttf` – Anton, © The Anton Project Authors, SIL Open Font License 1.1.

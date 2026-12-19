@@ -31,7 +31,15 @@ const field = process.env.AIRTABLE_FIELD || (counts["HEADLINE"] ? "HEADLINE" : n
   || names.sort((a, b) => counts[b] - counts[a])[0];
 if (!field) { console.error("No text field found. Fields seen:", names); process.exit(1); }
 
-const headlines = [...new Set(records.map(r => (r.fields[field] || "").trim()).filter(Boolean))];
+const seen = new Set(), rows = [];
+for (const r of records) {
+  const h = (r.fields[field] || "").trim();
+  if (!h || seen.has(h)) continue;
+  seen.add(h);
+  const f = r.fields, pub = f["PUBLICATION"];
+  rows.push({ h, y: f["DATE PUBLISHED"] ? +String(f["DATE PUBLISHED"]).slice(0, 4) : null,
+    p: typeof pub === "string" ? pub : null, t: [].concat(f["TAGS"] || []).sort() });
+}
 writeFileSync(new URL("../site/headlines.json", import.meta.url),
-  JSON.stringify({ updated: new Date().toISOString(), field, count: headlines.length, headlines }, null, 1));
-console.log(`Wrote ${headlines.length} headlines from field "${field}"`);
+  JSON.stringify({ updated: new Date().toISOString().slice(0, 10), count: rows.length, rows }));
+console.log(`Wrote ${rows.length} headlines from field "${field}"`);
