@@ -34,3 +34,7 @@ The daily build runs `scripts/build-blocklist.mjs`, which blocks headlines that 
 - **🔍 Sources** on every poster shows the headline colour-coded by which real headline each word came from, with paper and year. (Each token carries a reference to its source row; `generate()` returns `{text, parts, sources}`.)
 - **Style dials** (Tame↔Shocking, Straight↔Punny, Generic↔Local flavour) bias results by the share of source headlines carrying the dial's tags (see `DIALS` in `site/remix.js`). 50 = neutral.
 - **Make it about…** puts your own subject into the subject slot (or after a preposition) of a real headline's grammar; pick "one thing"/"several" so the verb agrees.
+
+## Archive explorer
+`site/archive.html` — search and filter every source headline (paper / year / tag / text), with live charts (per year, per paper, top tags, top words; click any bar to filter) and a "Remix these →" button that opens the generator with the same paper/year/tag filters (`index.html?pub=…&year=…&tag=…`). Filter state is kept in the URL so views can be shared.
+The remixer learns its grammar statistics from the whole archive, so filtering to a small pool (e.g. one paper + one year) still produces well-formed results.

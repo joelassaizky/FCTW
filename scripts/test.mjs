@@ -19,6 +19,17 @@ for (const mode of ["phrase", "word", "cross", "mash"]) {
 const s = T(generate(rows, { mode: "phrase", n: 3, seed: "police" }));
 console.log("\n[seed police]", s); check(s.length && s.every(x => x.includes("POLICE")), "seed ignored");
 
+// small filtered pools must still work (grammar stats come from the whole archive)
+for (const [pub, y] of [["DAILY SUN", 2012], ["THE STAR", 2013], ["SOWETAN", 2014]]) {
+  const pool = rows.filter(r => r.p === pub && r.y === y);
+  for (const mode of ["phrase", "word", "cross", "mash"]) {
+    const r = generate(pool, { mode, n: 5, stats: rows });
+    console.log(`[pool ${pub} ${y} (${pool.length}) ${mode}] ${r.length}/5`);
+    check(pool.length < 20 ? (mode === "cross" || mode === "mash" || r.length >= 1) : r.length >= 3, `small pool ${pub} ${y} ${mode}`);   // tiny pools: only phrase/word swaps are guaranteed
+    check(r.every(x => x.sources.every(so => pool.some(o => o.h === so.h))), "sources must come from the filtered pool");
+  }
+}
+
 // avoid list
 const base = T(generate(rows, { mode: "mash", n: 5 }));
 check(!T(generate(rows, { mode: "mash", n: 30, avoid: { headlines: new Set(base), bigrams: new Set() } })).some(x => base.includes(x)), "avoid.headlines ignored");

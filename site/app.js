@@ -83,7 +83,7 @@ function renderSaved() {
 }
 const modeName = () => ($("about").value.trim() ? "madlib" : $("mode").value);
 const dials = () => ({ shock: +$("d-shock").value, pun: +$("d-pun").value, local: +$("d-local").value });
-const opts = n => ({ mode: $("mode").value, n, seed: $("seed").value, topic: $("topic").checked, avoid: Ratings.avoid(), dials: dials(),
+const opts = n => ({ mode: $("mode").value, n, seed: $("seed").value, topic: $("topic").checked, avoid: Ratings.avoid(), dials: dials(), stats: rows,
   custom: { text: $("about").value, plural: $("plural").value === "many" } });
 // "Where it came from": the remix colour-coded by source headline, plus the originals.
 function sourcesView(r) {
@@ -116,11 +116,13 @@ function run() {
 const load = u => fetch(u).then(r => r.json());
 (document.fonts ? document.fonts.load("40px Anton") : Promise.resolve()).catch(()=>{}).then(() => Promise.all([load("headlines.json"), load("blocklist.json").catch(() => null)])).then(([d, block]) => {
   rows = d.rows; Ratings.init(rows, block); stats();
-  $("meta").textContent = `${d.count} headlines in the archive`;
+  $("meta").textContent = `${d.count} headlines`;
   $("date").textContent = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   fill("pub", uniq(rows.map(r => r.p)).sort());
   fill("year", uniq(rows.map(r => r.y)).sort().reverse());
   fill("tag", uniq(rows.flatMap(r => r.t)).sort());
+  const u = new URLSearchParams(location.search);
+  for (const k of ["pub", "year", "tag"]) if (u.get(k)) $(k).value = u.get(k);
   renderSaved(); run();
 });
 $("go").onclick = run;

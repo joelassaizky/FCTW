@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Daily Chicken – the archive</title>
+<link rel="stylesheet" href="style.css"></head>
+<body class="archive">
+<header class="masthead">
+  <div class="strip"><span>THE ARCHIVE</span><nav><a href="index.html">Remix</a> · <a href="archive.html" aria-current="page">Archive</a></nav><span id="meta">…</span></div>
+  <h1>THE DAILY CHICKEN</h1>
+</header>
+<section class="controls">
+  <label>Search <input id="q" type="search" placeholder="e.g. police, goat, MP"></label>
+  <label>Paper <select id="pub"><option value="">Any</option></select></label>
+  <label>Year <select id="year"><option value="">Any</option></select></label>
+  <label>Tag <select id="tag"><option value="">Any</option></select></label>
+  <label>Sort <select id="sort"><option value="az">A–Z</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="len">Shortest first</option></select></label>
+  <button id="clear" type="button" class="small">Clear</button>
+  <a id="remix" class="btnlink" href="index.html">Remix these →</a>
+</section>
+<main>
+  <p id="summary" class="summary"></p>
+  <section class="charts">
+    <figure><figcaption>Headlines per year</figcaption><div id="c-year" class="vbars" role="list"></div></figure>
+    <figure><figcaption>By paper</figcaption><div id="c-pub" class="hbars" role="list"></div></figure>
+    <figure><figcaption>Top tags</figcaption><div id="c-tag" class="hbars" role="list"></div></figure>
+    <figure><figcaption>Top words</figcaption><div id="c-word" class="hbars" role="list"></div></figure>
+  </section>
+  <h2 class="lh">Headlines</h2>
+  <ul id="list" class="alist"></ul>
+  <p><button id="more" type="button" hidden>Show more</button></p>
+</main>
+<footer>Click any bar, tag or word to filter · Source: Airtable headline archive</footer>
+<script src="archive.js"></script>
+</body></html>

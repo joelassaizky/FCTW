@@ -18,25 +18,29 @@
   const toks = r => { const w = r.h.split(/\s+/), g = r.g.split(" "); return w.map((x, i) => ({ w: x, g: g[i], src: r })); };
   const text = t => t.map(x => x.w).join(" ");
 
-  function prepare(rows) {
-    const heads = rows.filter(r => r.g).map(r => ({ ...r, topics: r.t || [] }));
-    heads.forEach(h => (h.t = toks(h)));
-    const seen = new Set(heads.map(r => r.h));
+  // rows = the pool to draw words/phrases from (may be filtered); statRows = the whole archive, used to learn grammar
+  // statistics so a small filtered pool (e.g. one paper + one year) still gets sensible grammar checks.
+  function prepare(rows, statRows) {
+    const all = (statRows || rows).filter(r => r.g).map(r => ({ ...r, topics: r.t || [] }));
+    all.forEach(h => (h.t = toks(h)));
+    const byH = new Map(all.map(h => [h.h, h]));
+    const heads = rows.filter(r => r.g).map(r => byH.get(r.h)).filter(Boolean);
+    const seen = new Set(all.map(r => r.h));
     const tri = new Map(), bi = new Map();
     const byTag = {}, chunks = [], wt = {}, pairs = new Set();
     // topic tags: skip very common "style" tags (Pun, Humour…) so a shared tag really means a shared subject
-    const tc = {}; heads.forEach(r => r.topics.forEach(x => (tc[x] = (tc[x] || 0) + 1)));
-    heads.forEach(r => (r.tp = r.topics.filter(x => tc[x] <= 0.15 * heads.length)));
-    heads.forEach(r => (r.fl = Object.fromEntries(Object.entries(DIALS).map(([k, v]) => [k, r.topics.some(t => v.includes(t))]))));
-    for (const r of heads) {
+    const tc = {}; all.forEach(r => r.topics.forEach(x => (tc[x] = (tc[x] || 0) + 1)));
+    all.forEach(r => (r.tp = r.topics.filter(x => tc[x] <= 0.15 * all.length)));
+    all.forEach(r => (r.fl = Object.fromEntries(Object.entries(DIALS).map(([k, v]) => [k, r.topics.some(t => v.includes(t))]))));
+    for (const r of all) {
       const s = ["^", ...r.t.map(x => x.g), "$"];
       const inc = (m, k) => m.set(k, (m.get(k) || 0) + 1);
       for (let i = 0; i + 1 < s.length; i++) inc(bi, s[i] + " " + s[i + 1]);
       for (let i = 0; i + 2 < s.length; i++) inc(tri, s[i] + " " + s[i + 1] + " " + s[i + 2]);
       r.t.forEach(x => { const k = up(x.w); (wt[k] = wt[k] || {})[x.g] = (wt[k][x.g] || 0) + 1; });
       for (let i = 1; i < r.t.length; i++) pairs.add(up(r.t[i - 1].w) + " " + up(r.t[i].w));
-      for (const c of nounPhrases(r.t)) chunks.push({ ...c, src: r });
     }
+    for (const r of heads) for (const c of nounPhrases(r.t)) chunks.push({ ...c, src: r });
     // only words the tagger is consistent about may be swapped in (avoids noun/verb mix-ups like RED, COP)
     const solid = (w, g) => { const c = wt[up(w)], tot = Object.values(c).reduce((a, b) => a + b, 0); return c[g] / tot >= 0.8; };
     for (const r of heads) for (const x of r.t) if (WORD.has(x.g) && solid(x.w, x.g)) (byTag[x.g] = byTag[x.g] || []).push({ w: x.w, src: r });
@@ -190,10 +194,10 @@
     return Math.random() < p;
   }
 
-  function generate(rows, { mode = "phrase", n = 5, seed = "", topic = true, avoid = null, dials = {}, custom = null } = {}) {
+  function generate(rows, { mode = "phrase", n = 5, seed = "", topic = true, avoid = null, dials = {}, custom = null, stats = null } = {}) {
     seed = seed.trim().toUpperCase();
-    const P = prepare(rows); P.topic = topic; P.avoid = avoid;
-    if (P.heads.length < 3) return [];
+    const P = prepare(rows, stats); P.topic = topic; P.avoid = avoid;
+    if (P.heads.length < 2) return [];
     const cu = custom && custom.text && custom.text.trim() ? { text: custom.text.trim().toUpperCase(), plural: !!custom.plural } : null;
     const f = cu ? madlib : { phrase, word, cross, mash }[mode] || phrase;
     const neutral = Object.keys(DIALS).every(k => dials[k] == null || dials[k] === 50);
