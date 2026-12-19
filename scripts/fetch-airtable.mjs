@@ -26,7 +26,7 @@ do {
 const counts = {};
 for (const r of records) for (const [k, v] of Object.entries(r.fields)) if (typeof v === "string") counts[k] = (counts[k] || 0) + 1;
 const names = Object.keys(counts);
-const field = process.env.AIRTABLE_FIELD
+const field = process.env.AIRTABLE_FIELD || (counts["HEADLINE"] ? "HEADLINE" : null)
   || names.find(n => /headline/i.test(n)) || names.find(n => /title/i.test(n))
   || names.sort((a, b) => counts[b] - counts[a])[0];
 if (!field) { console.error("No text field found. Fields seen:", names); process.exit(1); }
