@@ -19,9 +19,18 @@
   <label>Paper <select id="pub"><option value="">Any</option></select></label>
   <label>Year <select id="year"><option value="">Any</option></select></label>
   <label>Tag <select id="tag"><option value="">Any</option></select></label>
+  <label>Make it about… <input id="about" placeholder="e.g. my boss, Zuma, the neighbours"></label>
+  <label>That is <select id="plural"><option value="one">one thing</option><option value="many">several</option></select></label>
   <label class="chk"><input type="checkbox" id="topic" checked> Stay on topic</label>
   <button id="go">STOP PRESS! REMIX</button>
 </section>
+<details class="dials"><summary>Style dials</summary>
+  <div class="dialrow">
+    <label><span>Tame</span><input type="range" id="d-shock" min="0" max="100" value="50"><span>Shocking</span></label>
+    <label><span>Straight</span><input type="range" id="d-pun" min="0" max="100" value="50"><span>Punny</span></label>
+    <label><span>Generic</span><input type="range" id="d-local" min="0" max="100" value="50"><span>Local flavour</span></label>
+    <button id="dreset" type="button" class="small">Reset</button>
+  </div></details>
 <main>
   <article id="hero" class="poster hero"></article>
   <div id="grid"></div>

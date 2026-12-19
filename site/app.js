@@ -47,7 +47,8 @@ async function downloadPoster(el, text, label) {
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }, "image/png");
 }
-function poster(el, text, label) {
+function poster(el, r, label) {
+  const text = r.text;
   el.innerHTML = "";
   const tag = document.createElement("div"), txt = document.createElement("div"), pin = document.createElement("button"), dl = document.createElement("button");
   tag.className = "tag"; tag.innerHTML = `<span>${label}</span><span>★ ★ ★</span>`;
@@ -61,14 +62,17 @@ function poster(el, text, label) {
   up.className = down.className = "pin vote"; up.textContent = "👍"; down.textContent = "👎";
   up.title = "Good remix"; down.title = "Bad remix – show me another";
   const mark = () => { const v = Ratings.get(text); up.classList.toggle("on", v > 0); down.classList.toggle("on", v < 0); };
-  up.onclick = e => { e.stopPropagation(); Ratings.vote(text, 1, $("mode").value, $("tag").value); mark(); stats(); };
+  up.onclick = e => { e.stopPropagation(); Ratings.vote(text, 1, modeName(), $("tag").value); mark(); stats(); };
   down.onclick = e => {
-    e.stopPropagation(); Ratings.vote(text, -1, $("mode").value, $("tag").value); stats();
-    const next = Remix.generate(pool(), opts(1)).filter(t => t !== text)[0];       // swap in a fresh one
+    e.stopPropagation(); Ratings.vote(text, -1, modeName(), $("tag").value); stats();
+    const next = Remix.generate(pool(), opts(1)).filter(x => x.text !== text)[0];       // swap in a fresh one
     if (next) { el.classList.add("swap"); setTimeout(() => { poster(el, next, label); el.classList.remove("swap"); }, 180); } else mark();
   };
   mark();
-  const bar = document.createElement("div"); bar.className = "bar"; bar.append(up, down, dl, pin);
+  const bar = document.createElement("div"); bar.className = "bar"; const why = document.createElement("button");
+  why.className = "pin why"; why.textContent = "🔍 SOURCES"; why.title = "Where did this headline come from?";
+  why.onclick = e => { e.stopPropagation(); const old = el.querySelector(".src"); if (old) { old.remove(); return; } el.append(sourcesView(r)); };
+  bar.append(why, up, down, dl, pin);
   el.append(tag, txt, bar);
   el.style.setProperty("--tilt", (el.classList.contains("hero") ? 0 : (Math.random() * 3 - 1.5)) + "deg");
   fit(el);
@@ -77,7 +81,28 @@ function renderSaved() {
   $("saved").innerHTML = "";
   saved.forEach(s => { const e = document.createElement("span"); e.textContent = s; e.onclick = () => navigator.clipboard && navigator.clipboard.writeText(s); $("saved").append(e); });
 }
-const opts = n => ({ mode: $("mode").value, n, seed: $("seed").value, topic: $("topic").checked, avoid: Ratings.avoid() });
+const modeName = () => ($("about").value.trim() ? "madlib" : $("mode").value);
+const dials = () => ({ shock: +$("d-shock").value, pun: +$("d-pun").value, local: +$("d-local").value });
+const opts = n => ({ mode: $("mode").value, n, seed: $("seed").value, topic: $("topic").checked, avoid: Ratings.avoid(), dials: dials(),
+  custom: { text: $("about").value, plural: $("plural").value === "many" } });
+// "Where it came from": the remix colour-coded by source headline, plus the originals.
+function sourcesView(r) {
+  const o = document.createElement("div"); o.className = "src";
+  o.onclick = e => { e.stopPropagation(); o.remove(); };
+  const h = document.createElement("div"); h.className = "words";
+  r.parts.forEach(p => { const s = document.createElement("span"); s.className = "w " + (p.s < 0 ? "sy" : "s" + (p.s % 5)); s.textContent = p.w; h.append(s, " "); });
+  const ul = document.createElement("ul");
+  if (r.parts.some(p => p.s < 0)) { const li = document.createElement("li"); li.innerHTML = `<i class="chip sy">YOU</i> <b></b> <small>your own words</small>`; li.querySelector("b").textContent = $("about").value.trim().toUpperCase(); ul.append(li); }
+  r.sources.forEach((s, i) => {
+    const li = document.createElement("li"), meta = [s.p, s.y].filter(Boolean).join(" · ");
+    li.innerHTML = `<i class="chip s${i % 5}">${i + 1}</i> <b></b> <small></small>`;
+    li.querySelector("b").textContent = s.h; li.querySelector("small").textContent = meta;
+    ul.append(li);
+  });
+  const t = document.createElement("div"); t.className = "srct"; t.textContent = r.sources.length ? "WHERE IT CAME FROM · tap to close" : "TAP TO CLOSE";
+  o.append(t, h, ul); return o;
+}
+const LBL = { phrase: "Phrase swap", word: "Word swap", cross: "Crossover", mash: "Mash" };
 function stats() { const s = Ratings.stats(); $("rated").textContent = s.up + s.down ? `You've rated ${s.up + s.down} (${s.up} 👍 · ${s.down} 👎)` : ""; }
 const LABELS = ["EXCLUSIVE", "SHOCK", "LATEST", "EXTRA!", "BREAKING", "SPECIAL", "SCANDAL", "REVEALED"];
 function run() {
@@ -99,7 +124,9 @@ const load = u => fetch(u).then(r => r.json());
   renderSaved(); run();
 });
 $("go").onclick = run;
-$("seed").onkeydown = e => e.key === "Enter" && run();
-["pub", "year", "tag", "mode", "topic"].forEach(i => $(i).onchange = run);
+$("seed").onkeydown = $("about").onkeydown = e => e.key === "Enter" && run();
+$("about").onchange = run;
+$("dreset").onclick = () => { ["shock", "pun", "local"].forEach(k => ($("d-" + k).value = 50)); run(); };
+["pub", "year", "tag", "mode", "topic", "plural", "d-shock", "d-pun", "d-local"].forEach(i => $(i).onchange = run);
 
 $("export").onclick = () => { const b = new Blob([Ratings.exportCsv()], { type: "text/csv" }), l = document.createElement("a"); l.href = URL.createObjectURL(b); l.download = "my-ratings.csv"; l.click(); };

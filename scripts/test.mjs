@@ -1,35 +1,52 @@
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
-const { generate } = createRequire(import.meta.url)("../site/remix.js");
+const { generate, DIALS } = createRequire(import.meta.url)("../site/remix.js");
 const rows = JSON.parse(readFileSync(new URL("../site/headlines.json", import.meta.url))).rows;
-let fail = false;
+const T = r => r.map(x => x.text);
+let fail = false; const check = (ok, msg) => { if (!ok) { console.error("FAIL:", msg); fail = true; } };
+
 for (const mode of ["phrase", "word", "cross", "mash"]) {
   const r = generate(rows, { mode, n: 8 });
-  console.log(`\n[${mode}] ${r.length}/8`); r.forEach(x => console.log(" -", x));
-  if (r.length < 5) { console.error("FAIL: too few results for", mode); fail = true; }
-}
-const s = generate(rows, { mode: "phrase", n: 3, seed: "police" });
-console.log("\n[seed police]", s); if (!s.length || !s.every(x => x.includes("POLICE"))) fail = true;
-
-// same-topic check: every donor word/phrase should come from a headline sharing a topic tag -> compare yield & report
-for (const topic of [true, false]) { const r = generate(rows, { mode: "word", n: 8, topic }); console.log(`\n[word topic=${topic}] ${r.length}/8`); r.forEach(x => console.log(" -", x)); }
-// avoid list
-const base = generate(rows, { mode: "mash", n: 5 });
-const out = generate(rows, { mode: "mash", n: 30, avoid: { headlines: new Set(base), bigrams: new Set() } });
-if (out.some(x => base.includes(x))) { console.error("FAIL: avoid.headlines ignored"); fail = true; }
-
-// agreement audit: count plural-noun+3sg-verb / singular-noun+base-verb pairs that are NOT in the source corpus
-const src = new Set(rows.flatMap(r => { const w = r.h.split(" "); return w.slice(1).map((x, i) => w[i] + " " + x); }));
-const tagOf = new Map(); rows.forEach(r => { const w = r.h.split(" "), g = r.g.split(" "); w.forEach((x, i) => tagOf.set(x + "|" + i, g[i])); });
-const gm = new Map(); rows.forEach(r => { const w = r.h.split(" "), g = r.g.split(" "); w.forEach((x, i) => { gm.set(x, (gm.get(x) || new Set()).add(g[i])); }); });
-let bad = 0, tot = 0;
-for (const mode of ["phrase", "word", "cross", "mash"]) for (const h of generate(rows, { mode, n: 60 })) {
-  const w = h.split(" "); tot++;
-  for (let i = 1; i < w.length; i++) {
-    if (src.has(w[i - 1] + " " + w[i])) continue;
-    const a = gm.get(w[i - 1]) || new Set(), b = gm.get(w[i]) || new Set();
-    if ((a.size === 1 && a.has("NP") && b.size === 1 && b.has("VZ")) || (a.size === 1 && a.has("N") && b.size === 1 && b.has("VB"))) { bad++; console.log("  agreement miss:", h); }
+  console.log(`\n[${mode}] ${r.length}/8`); T(r).forEach(x => console.log(" -", x));
+  check(r.length >= 5, "too few results for " + mode);
+  // lineage: parts re-join to the text, and every source index is valid
+  for (const x of r) {
+    check(x.parts.map(p => p.w).join(" ") === x.text, "parts != text: " + x.text);
+    check(x.parts.every(p => p.s >= 0 && p.s < x.sources.length) && x.sources.length > 0, "bad lineage: " + x.text);
+    check(x.sources.every(s => rows.some(o => o.h === s.h)), "source not a real headline: " + x.text);
   }
 }
-console.log(`\nagreement misses: ${bad} in ${tot} results`);
-process.exit(fail || bad ? 1 : 0);
+const s = T(generate(rows, { mode: "phrase", n: 3, seed: "police" }));
+console.log("\n[seed police]", s); check(s.length && s.every(x => x.includes("POLICE")), "seed ignored");
+
+// avoid list
+const base = T(generate(rows, { mode: "mash", n: 5 }));
+check(!T(generate(rows, { mode: "mash", n: 30, avoid: { headlines: new Set(base), bigrams: new Set() } })).some(x => base.includes(x)), "avoid.headlines ignored");
+
+// dials: share of sources carrying the dial's tags must move with the slider
+for (const dial of Object.keys(DIALS)) {
+  const share = v => { let tot = 0, hit = 0; for (let i = 0; i < 10; i++) for (const r of generate(rows, { mode: "word", n: 15, dials: { [dial]: v } })) for (const so of r.sources) { tot++; if (so.fl[dial]) hit++; } return hit / tot; };
+  const lo = share(0), mid = share(50), hi = share(100);
+  console.log(`[dial ${dial}] share of tagged sources  0:${lo.toFixed(2)}  50:${mid.toFixed(2)}  100:${hi.toFixed(2)}`);
+  check(hi - lo > 0.2 && lo <= mid + 0.04 && mid <= hi + 0.04, `dial ${dial} does not bias results`);
+}
+
+// mad-lib: custom subject appears, singular/plural agree with the verb
+for (const [text, plural] of [["my boss", false], ["the neighbours", true]]) {
+  const r = generate(rows, { n: 6, custom: { text, plural } });
+  console.log(`\n[madlib ${text}]`); T(r).forEach(x => console.log(" -", x));
+  check(r.length >= 4 && r.every(x => x.text.includes(text.toUpperCase()) && x.parts.some(p => p.s === -1)), "madlib missing custom text");
+}
+
+// agreement audit (NP+3sg verb / N+base verb that aren't in the source corpus)
+const src = new Set(rows.flatMap(r => { const w = r.h.split(" "); return w.slice(1).map((x, i) => w[i] + " " + x); }));
+const gm = new Map(); rows.forEach(r => { const w = r.h.split(" "), g = r.g.split(" "); w.forEach((x, i) => gm.set(x, (gm.get(x) || new Set()).add(g[i]))); });
+const only = (w, t) => { const q = gm.get(w); return q && q.size === 1 && q.has(t); };
+let bad = 0, tot = 0;
+for (const mode of ["phrase", "word", "cross", "mash"]) for (const h of T(generate(rows, { mode, n: 60 }))) {
+  const w = h.split(" "); tot++;
+  for (let i = 1; i < w.length; i++) { if (src.has(w[i - 1] + " " + w[i])) continue;
+    if ((only(w[i - 1], "NP") && only(w[i], "VZ")) || (only(w[i - 1], "N") && only(w[i], "VB"))) { bad++; console.log("  agreement miss:", h); } }
+}
+console.log(`\nagreement misses: ${bad} in ${tot}`); check(!bad, "agreement misses");
+process.exit(fail ? 1 : 0);

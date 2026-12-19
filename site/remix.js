@@ -4,21 +4,30 @@
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const WORD = new Set(["N", "NP", "VB", "VZ", "VD", "VG", "ADJ", "ADV"]);        // swappable content classes
   const NPCH = new Set(["DET", "NUM", "ADJ", "N", "NP"]);                    // allowed inside a noun phrase
+  const DETW = /^(MY|YOUR|HIS|HER|OUR|THEIR|ITS|NO|ALL|SOME|ANY|EVERY|EACH|THIS|THAT|THESE|THOSE|THE|A|AN)$/;
   const up = w => w.toUpperCase().replace(/[^A-Z0-9']/g, "");
+  const DIALS = {
+    shock: ["Violence", "Death", "Sex", "Crime", "Abuse", "Dread", "Demon", "Scatology", "Fear"],
+    pun: ["Pun", "Humour", "Satire", "Sarcasm"],
+    local: ["SA Vernacular", "South Africa", "Afrikaans", "Zulu", "Joburg", "Mandela", "Rural"]
+  };
   const BAD_END = new Set(["PREP", "DET", "CONJ", "TO", "AUX", "ADJ_"]);
   const BAD_START = new Set(["CONJ"]);
 
-  const toks = r => { const w = r.h.split(/\s+/), g = r.g.split(" "); return w.map((x, i) => ({ w: x, g: g[i] })); };
+  // each token remembers the real headline it came from (src) -> used for the "where it came from" view
+  const toks = r => { const w = r.h.split(/\s+/), g = r.g.split(" "); return w.map((x, i) => ({ w: x, g: g[i], src: r })); };
   const text = t => t.map(x => x.w).join(" ");
 
   function prepare(rows) {
-    const heads = rows.filter(r => r.g).map(r => ({ ...r, topics: r.t || [], t: toks(r) }));
+    const heads = rows.filter(r => r.g).map(r => ({ ...r, topics: r.t || [] }));
+    heads.forEach(h => (h.t = toks(h)));
     const seen = new Set(heads.map(r => r.h));
     const tri = new Map(), bi = new Map();
     const byTag = {}, chunks = [], wt = {}, pairs = new Set();
     // topic tags: skip very common "style" tags (Pun, Humour…) so a shared tag really means a shared subject
     const tc = {}; heads.forEach(r => r.topics.forEach(x => (tc[x] = (tc[x] || 0) + 1)));
     heads.forEach(r => (r.tp = r.topics.filter(x => tc[x] <= 0.15 * heads.length)));
+    heads.forEach(r => (r.fl = Object.fromEntries(Object.entries(DIALS).map(([k, v]) => [k, r.topics.some(t => v.includes(t))]))));
     for (const r of heads) {
       const s = ["^", ...r.t.map(x => x.g), "$"];
       const inc = (m, k) => m.set(k, (m.get(k) || 0) + 1);
@@ -38,8 +47,9 @@
   function nounPhrases(t) {
     const out = []; let i = 0;
     while (i < t.length) {
-      if (!NPCH.has(t[i].g)) { i++; continue; }
-      let j = i; while (j < t.length && NPCH.has(t[j].g)) j++;
+      const inNP = x => NPCH.has(x.g) || DETW.test(x.w.toUpperCase());
+      if (!inNP(t[i])) { i++; continue; }
+      let j = i; while (j < t.length && inNP(t[j])) j++;
       let e = j; while (e > i && !(t[e - 1].g === "N" || t[e - 1].g === "NP")) e--;
       if (e > i) out.push({ from: i, to: e, plural: t[e - 1].g === "NP", words: t.slice(i, e) });
       i = j;
@@ -93,7 +103,7 @@
     const c = pick(cs), repl = pick(P.chunks.filter(k => k.plural === c.plural && k.src !== A && (!P.topic || share(A, k.src))));
     if (!repl) return null;
     const tk = [...A.t.slice(0, c.from), ...repl.words, ...A.t.slice(c.to)];
-    return valid(P, tk, seed) ? text(tk) : null;
+    return valid(P, tk, seed) ? tk : null;
   }
 
   // 2) Word swap: replace 1–2 nouns/verbs/adjectives with a word of exactly the same class.
@@ -104,9 +114,9 @@
     const n = Math.random() < 0.6 ? 1 : 2;
     for (let k = 0; k < n; k++) {
       const i = pick(slots), cand = (P.byTag[tk[i].g] || []).filter(x => up(x.w) !== up(tk[i].w) && x.src !== A && (!P.topic || share(A, x.src)));
-      if (cand.length) tk[i].w = pick(cand).w;
+      if (cand.length) { const d = pick(cand); tk[i].w = d.w; tk[i].src = d.src; }
     }
-    return valid(P, tk, seed) ? text(tk) : null;
+    return valid(P, tk, seed) ? tk : null;
   }
 
   // 3) Crossover: front of A + back of B, joined on a shared word that has the same class in both.
@@ -118,7 +128,17 @@
     if (!pairs.length) return null;
     const [i, j] = pick(pairs);
     const tk = [...A.t.slice(0, i + 1), ...B.t.slice(j + 1)];
-    return valid(P, tk, seed) ? text(tk) : null;
+    return valid(P, tk, seed) ? tk : null;
+  }
+
+  // 5) Mad-lib: put the user's own subject into the slot of a noun phrase of the same number.
+  function madlib(P, seed, _, custom) {
+    const A = pick(seeded(P, seed));
+    const cs = nounPhrases(A.t).filter(c => c.plural === custom.plural && (c.from === 0 || A.t[c.from - 1].g === "PREP"));
+    if (!cs.length) return null;
+    const subj = cs.filter(c => c.from === 0), c = subj.length && Math.random() < 0.85 ? pick(subj) : pick(cs);
+    const tk = [...A.t.slice(0, c.from), { w: custom.text, g: custom.plural ? "NP" : "N", src: null }, ...A.t.slice(c.to)];
+    return valid(P, tk, seed) ? tk : null;
   }
 
   // 4) Mash: chain over (word, class) states, so a word keeps its grammatical role.
@@ -146,19 +166,46 @@
       const last = tk[tk.length - 1], n = pick(C.next.get(last.w + "|" + last.g) || [null]);
       if (!n) break; tk.push(n);
     }
-    return valid(P, tk, seed) ? text(tk) : null;
+    return valid(P, tk, seed) ? tk : null;
   }
 
-  function generate(rows, { mode = "phrase", n = 5, seed = "", topic = true, avoid = null } = {}) {
+  // Build the public result: text, colour-coded parts and the list of real headlines used.
+  function result(tk) {
+    const sources = [], idx = new Map();
+    const parts = tk.map(x => {
+      if (!x.src) return { w: x.w, s: -1 };
+      if (!idx.has(x.src)) { idx.set(x.src, sources.length); sources.push({ h: x.src.h, p: x.src.p || null, y: x.src.y || null, topics: x.src.topics, fl: x.src.fl }); }
+      return { w: x.w, s: idx.get(x.src) };
+    });
+    return { text: text(tk), parts, sources };
+  }
+  // Style dials (0–100, 50 = neutral): probabilistically keep/skip results by how many of their sources carry the dial's tags.
+  function accept(dials, r) {
+    if (!r.sources.length) return true;
+    let p = 1;
+    for (const k of Object.keys(DIALS)) {
+      const d = dials[k] == null ? 50 : dials[k], f = r.sources.filter(x => x.fl[k]).length / r.sources.length;
+      if (d >= 50) p *= 1 - ((d - 50) / 50) * 0.9 * (1 - f); else p *= 1 - ((50 - d) / 50) * 0.9 * f;
+    }
+    return Math.random() < p;
+  }
+
+  function generate(rows, { mode = "phrase", n = 5, seed = "", topic = true, avoid = null, dials = {}, custom = null } = {}) {
     seed = seed.trim().toUpperCase();
     const P = prepare(rows); P.topic = topic; P.avoid = avoid;
     if (P.heads.length < 3) return [];
-        const f = { phrase, word, cross, mash }[mode] || phrase;
-    const out = new Set();
-    for (let t = 0; t < n * 400 && out.size < n; t++) { const s = f(P, seed); if (s) out.add(s); }
-    return [...out];
+    const cu = custom && custom.text && custom.text.trim() ? { text: custom.text.trim().toUpperCase(), plural: !!custom.plural } : null;
+    const f = cu ? madlib : { phrase, word, cross, mash }[mode] || phrase;
+    const neutral = Object.keys(DIALS).every(k => dials[k] == null || dials[k] === 50);
+    const out = new Map();
+    for (let t = 0, max = n * (neutral ? 400 : 1500); t < max && out.size < n; t++) {
+      const tk = f(P, seed, null, cu); if (!tk) continue;
+      const r = result(tk);
+      if (!out.has(r.text) && accept(dials, r)) out.set(r.text, r);
+    }
+    return [...out.values()];
   }
   const bigramKeys = h => { const w = h.split(/\s+/).map(up); return w.slice(1).map((x, i) => w[i] + " " + x); };
-  const api = { generate, bigramKeys };
+  const api = { generate, bigramKeys, DIALS };
   if (typeof module !== "undefined") module.exports = api; else root.Remix = api;
 })(typeof self !== "undefined" ? self : globalThis);

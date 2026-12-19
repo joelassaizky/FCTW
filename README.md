@@ -29,3 +29,8 @@ Votes are always saved on the visitor's device and used immediately to avoid rem
 5. Repo → Settings → Secrets and variables → Actions → **Variables** → `RATINGS_CSV_URL` = that link.
 
 The daily build runs `scripts/build-blocklist.mjs`, which blocks headlines that get repeated 👎 and word-junctions that only exist because of a remix and keep getting 👎. Run it locally with `RATINGS_CSV_URL=… npm run blocklist`.
+
+## Remix lineage, style dials, mad-libs
+- **🔍 Sources** on every poster shows the headline colour-coded by which real headline each word came from, with paper and year. (Each token carries a reference to its source row; `generate()` returns `{text, parts, sources}`.)
+- **Style dials** (Tame↔Shocking, Straight↔Punny, Generic↔Local flavour) bias results by the share of source headlines carrying the dial's tags (see `DIALS` in `site/remix.js`). 50 = neutral.
+- **Make it about…** puts your own subject into the subject slot (or after a preposition) of a real headline's grammar; pick "one thing"/"several" so the verb agrees.
