@@ -57,7 +57,8 @@ function poster(el, text, label) {
   dl.className = "pin dl"; dl.textContent = "⬇ PNG"; dl.title = "Download poster as PNG";
   dl.onclick = e => { e.stopPropagation(); downloadPoster(el, text, label); };
   el.onclick = () => navigator.clipboard && navigator.clipboard.writeText(text);
-  el.append(tag, txt, dl, pin);
+  const bar = document.createElement("div"); bar.className = "bar"; bar.append(dl, pin);
+  el.append(tag, txt, bar);
   el.style.setProperty("--tilt", (el.classList.contains("hero") ? 0 : (Math.random() * 3 - 1.5)) + "deg");
   fit(el);
 }

@@ -23,10 +23,11 @@ main{max-width:70rem;margin:0 auto;padding:0 1rem}
 .poster:hover{transform:rotate(0) scale(1.01)}
 .poster .tag{background:var(--ink);color:var(--yellow);font:400 .95rem var(--display);letter-spacing:.2em;padding:.25rem .6rem;
   display:flex;justify-content:space-between;text-transform:uppercase}
-.poster .txt{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:.8rem .8rem 1.6rem;
+.poster .txt{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:.8rem;
   font:400 40px/.95 var(--display);text-transform:uppercase;overflow:hidden}
-.poster .pin{position:absolute;right:.4rem;bottom:.3rem;border:0;background:none;box-shadow:none;color:var(--ink);font-size:1.2rem;padding:.2rem}
-.poster .dl{right:2.2rem;font:400 .85rem var(--display);letter-spacing:.08em;background:var(--ink);color:var(--yellow);padding:.25rem .5rem;bottom:.4rem}
+.poster .bar{display:flex;justify-content:flex-end;align-items:center;gap:.5rem;padding:.25rem .5rem;min-height:2rem}
+.poster .pin{border:0;background:none;box-shadow:none;color:inherit;font-size:1.2rem;padding:.2rem}
+.poster .dl{font:400 .85rem var(--display);letter-spacing:.08em;background:var(--ink);color:var(--yellow);padding:.25rem .5rem;border:0;box-shadow:none}
 .poster:hover .dl,.poster:focus-within .dl{opacity:1}
 @media(hover:hover){.poster .dl{opacity:0;transition:opacity .15s}}
 .hero{height:min(62vw,26rem);margin-bottom:1.8rem}
