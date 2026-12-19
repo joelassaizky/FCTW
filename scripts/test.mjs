@@ -17,4 +17,19 @@ for (const topic of [true, false]) { const r = generate(rows, { mode: "word", n:
 const base = generate(rows, { mode: "mash", n: 5 });
 const out = generate(rows, { mode: "mash", n: 30, avoid: { headlines: new Set(base), bigrams: new Set() } });
 if (out.some(x => base.includes(x))) { console.error("FAIL: avoid.headlines ignored"); fail = true; }
-process.exit(fail ? 1 : 0);
+
+// agreement audit: count plural-noun+3sg-verb / singular-noun+base-verb pairs that are NOT in the source corpus
+const src = new Set(rows.flatMap(r => { const w = r.h.split(" "); return w.slice(1).map((x, i) => w[i] + " " + x); }));
+const tagOf = new Map(); rows.forEach(r => { const w = r.h.split(" "), g = r.g.split(" "); w.forEach((x, i) => tagOf.set(x + "|" + i, g[i])); });
+const gm = new Map(); rows.forEach(r => { const w = r.h.split(" "), g = r.g.split(" "); w.forEach((x, i) => { gm.set(x, (gm.get(x) || new Set()).add(g[i])); }); });
+let bad = 0, tot = 0;
+for (const mode of ["phrase", "word", "cross", "mash"]) for (const h of generate(rows, { mode, n: 60 })) {
+  const w = h.split(" "); tot++;
+  for (let i = 1; i < w.length; i++) {
+    if (src.has(w[i - 1] + " " + w[i])) continue;
+    const a = gm.get(w[i - 1]) || new Set(), b = gm.get(w[i]) || new Set();
+    if ((a.size === 1 && a.has("NP") && b.size === 1 && b.has("VZ")) || (a.size === 1 && a.has("N") && b.size === 1 && b.has("VB"))) { bad++; console.log("  agreement miss:", h); }
+  }
+}
+console.log(`\nagreement misses: ${bad} in ${tot} results`);
+process.exit(fail || bad ? 1 : 0);

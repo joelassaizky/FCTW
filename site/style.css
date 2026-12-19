@@ -9,7 +9,7 @@ body{margin:0;color:var(--ink);font-family:var(--body);
 .strip{display:flex;justify-content:space-between;gap:1rem;border-top:4px solid var(--ink);border-bottom:1px solid var(--ink);
   padding:.25rem 0;font:700 .72rem/1 system-ui;letter-spacing:.15em;text-transform:uppercase}
 h1{font:400 clamp(3rem,11vw,8rem)/.9 var(--display);letter-spacing:.01em;margin:.4rem 0 0;text-transform:uppercase}
-.masthead p{font-style:italic;margin:.3rem 0 .8rem;border-bottom:4px double var(--ink);padding-bottom:.6rem}
+.masthead h1{border-bottom:4px double var(--ink);padding-bottom:.6rem;margin-bottom:.8rem}
 .controls{max-width:70rem;margin:0 auto;padding:.5rem 1rem 1rem;display:flex;flex-wrap:wrap;gap:.6rem;align-items:end;
   font:700 .7rem system-ui;letter-spacing:.08em;text-transform:uppercase}
 .controls label{display:flex;flex-direction:column;gap:.2rem}

@@ -20,7 +20,7 @@ function code(word, tags) {
   if (has("Value", "Cardinal", "Ordinal", "NumericValue")) return "NUM";
   if (has("Gerund")) return "VG";
   if (has("PastTense", "Participle")) return "VD";
-  if (has("Verb")) return "VB";
+  if (has("Verb")) return has("PresentTense") && !has("Infinitive") && /[^s]s$/i.test(word) ? "VZ" : "VB";
   if (has("Adjective")) return "ADJ";
   if (has("Adverb")) return "ADV";
   if (has("Plural")) return "NP";

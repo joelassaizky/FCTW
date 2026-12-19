@@ -39,7 +39,7 @@ async function downloadPoster(el, text, label) {
   const lh = size * 1.0, top = by + (bh - lines.length * lh) / 2;
   lines.forEach((l, i) => g.fillText(l, W / 2, top + (i + 0.82) * lh));
   g.font = "30px Anton, Impact, sans-serif"; g.textAlign = "right"; g.globalAlpha = .6;
-  g.fillText("THE DAILY REMIX", W - B - 28, H - B - 22); g.globalAlpha = 1;
+  g.fillText("THE DAILY CHICKEN", W - B - 28, H - B - 22); g.globalAlpha = 1;
   c.toBlob(b => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(b);

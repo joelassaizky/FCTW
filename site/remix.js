@@ -1,8 +1,8 @@
 // Grammar-aware remix engine (no DOM). Rows are {h: "HEADLINE TEXT", g: "N VB PREP …"} (one POS code per word).
-// Codes: N NP (noun sg/pl) · VB VD VG (verb base/past/-ing) · ADJ ADV · PREP DET CONJ PRON AUX TO NUM · X other · P punctuation
+// Codes: N NP (noun sg/pl) · VB VZ VD VG (verb base/3rd-person-singular/past/-ing) · ADJ ADV · PREP DET CONJ PRON AUX TO NUM · X other · P punctuation
 (function (root) {
   const pick = a => a[Math.floor(Math.random() * a.length)];
-  const WORD = new Set(["N", "NP", "VB", "VD", "VG", "ADJ", "ADV"]);        // swappable content classes
+  const WORD = new Set(["N", "NP", "VB", "VZ", "VD", "VG", "ADJ", "ADV"]);        // swappable content classes
   const NPCH = new Set(["DET", "NUM", "ADJ", "N", "NP"]);                    // allowed inside a noun phrase
   const up = w => w.toUpperCase().replace(/[^A-Z0-9']/g, "");
   const BAD_END = new Set(["PREP", "DET", "CONJ", "TO", "AUX", "ADJ_"]);
@@ -15,7 +15,7 @@
     const heads = rows.filter(r => r.g).map(r => ({ ...r, topics: r.t || [], t: toks(r) }));
     const seen = new Set(heads.map(r => r.h));
     const tri = new Map(), bi = new Map();
-    const byTag = {}, chunks = [], wt = {};
+    const byTag = {}, chunks = [], wt = {}, pairs = new Set();
     // topic tags: skip very common "style" tags (Pun, Humour…) so a shared tag really means a shared subject
     const tc = {}; heads.forEach(r => r.topics.forEach(x => (tc[x] = (tc[x] || 0) + 1)));
     heads.forEach(r => (r.tp = r.topics.filter(x => tc[x] <= 0.15 * heads.length)));
@@ -25,12 +25,13 @@
       for (let i = 0; i + 1 < s.length; i++) inc(bi, s[i] + " " + s[i + 1]);
       for (let i = 0; i + 2 < s.length; i++) inc(tri, s[i] + " " + s[i + 1] + " " + s[i + 2]);
       r.t.forEach(x => { const k = up(x.w); (wt[k] = wt[k] || {})[x.g] = (wt[k][x.g] || 0) + 1; });
+      for (let i = 1; i < r.t.length; i++) pairs.add(up(r.t[i - 1].w) + " " + up(r.t[i].w));
       for (const c of nounPhrases(r.t)) chunks.push({ ...c, src: r });
     }
     // only words the tagger is consistent about may be swapped in (avoids noun/verb mix-ups like RED, COP)
     const solid = (w, g) => { const c = wt[up(w)], tot = Object.values(c).reduce((a, b) => a + b, 0); return c[g] / tot >= 0.8; };
     for (const r of heads) for (const x of r.t) if (WORD.has(x.g) && solid(x.w, x.g)) (byTag[x.g] = byTag[x.g] || []).push({ w: x.w, src: r });
-    return { heads, seen, tri, bi, byTag, chunks, chains: {} };
+    return { heads, seen, tri, bi, byTag, chunks, pairs, chains: {} };
   }
 
   // maximal noun phrases: (DET|NUM|ADJ|N|NP)+ ending in a noun
@@ -47,6 +48,16 @@
   }
 
   // The grammar filter: every tag trigram (and bigram) must already occur in real headlines.
+  // Subject–verb agreement, checked only at word pairs that never occur in the real headlines.
+  const SG_AUX = /^(IS|WAS|HAS|DOESN'T|DOESNT)$/, PL_AUX = /^(ARE|WERE|HAVE|DON'T|DONT)$/;
+  const SG_PRON = /^(HE|SHE|IT|WHO|THAT|THIS|EVERYONE|NOBODY|SOMEONE|HE'S|SHE'S|IT'S)$/, PL_PRON = /^(I|YOU|WE|THEY|THESE|THOSE)$/;
+  function disagrees(a, b) {
+    const w = b.w.toUpperCase(), sgVerb = b.g === "VZ" || SG_AUX.test(w), plVerb = b.g === "VB" || PL_AUX.test(w);
+    if (a.g === "NP") return sgVerb;
+    if (a.g === "N") return plVerb;
+    if (a.g === "PRON") { const p = a.w.toUpperCase(); return SG_PRON.test(p) ? plVerb : PL_PRON.test(p) ? sgVerb : false; }
+    return false;
+  }
   const NEG = /^(DON'T|DOESN'T|DIDN'T|CAN'T|WON'T|CANNOT|CAN|WILL|MUST|SHOULD|WOULD|COULD|MAY|MIGHT)$/;
   function valid(P, tk, seed) {
     if (tk.length < 3 || tk.length > 8) return false;
@@ -66,7 +77,8 @@
       if (run > 3) return false;
       if (i && up(tk[i].w) === up(tk[i - 1].w)) return false;
       if (WORD.has(tk[i].g) && tk.findIndex(x => up(x.w) === up(tk[i].w)) < i) return false;   // no repeated content words (stops loops)
-      if (i && /^(IS|ARE|WAS|WERE|BE|BEEN|AM)$/.test(tk[i - 1].w.toUpperCase()) && (tk[i].g === "VB" || tk[i].g === "VD" && tk[i - 1].w.toUpperCase() === "BE")) return false;
+      if (i && /^(IS|ARE|WAS|WERE|BE|BEEN|AM)$/.test(tk[i - 1].w.toUpperCase()) && (tk[i].g === "VB" || tk[i].g === "VZ" || tk[i].g === "VD" && tk[i - 1].w.toUpperCase() === "BE")) return false;
+      if (i && !P.pairs.has(up(tk[i - 1].w) + " " + up(tk[i].w)) && disagrees(tk[i - 1], tk[i])) return false;
       if (i && NEG.test(tk[i - 1].w.toUpperCase()) && tk[i].g !== "VB") return false;   // "DIDN'T FROZEN" -> must be base verb
     }
     return true;

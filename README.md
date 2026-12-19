@@ -1,4 +1,4 @@
-# Headline Remix
+# The Daily Chicken
 
 Static (GitHub Pages–compatible) headline generator. It remixes every headline in an Airtable table, entirely in the browser.
 
