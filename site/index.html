@@ -20,6 +20,7 @@
   <label>Paper <select id="pub"><option value="">Any</option></select></label>
   <label>Year <select id="year"><option value="">Any</option></select></label>
   <label>Tag <select id="tag"><option value="">Any</option></select></label>
+  <label class="chk"><input type="checkbox" id="topic" checked> Stay on topic</label>
   <button id="go">STOP PRESS! REMIX</button>
 </section>
 <main>
@@ -27,6 +28,6 @@
   <div id="grid"></div>
 </main>
 <section class="saved"><h2>Pinned to the wall</h2><div id="saved"></div></section>
-<footer>Click a poster to copy · 📌 pins it · Source: Airtable headline archive</footer>
-<script src="remix.js"></script><script src="app.js"></script>
+<footer>Click a poster to copy · 👍👎 teach it what works · 📌 pins · <span id="rated"></span> <a href="#" onclick="return false" id="export">export my ratings</a><br>Source: Airtable headline archive</footer>
+<script src="config.js"></script><script src="remix.js"></script><script src="ratings.js"></script><script src="app.js"></script>
 </body></html>

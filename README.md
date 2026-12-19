@@ -16,3 +16,16 @@ Static (GitHub Pages–compatible) headline generator. It remixes every headline
 
 ## Fonts
 `site/fonts/Anton-Regular.ttf` – Anton, © The Anton Project Authors, SIL Open Font License 1.1.
+
+## Same-topic swaps
+Phrase swap, Word swap, Crossover and Mash prefer donors that share a topic tag with the headline being remixed (the very common "style" tags like Pun/Humour are ignored). Untick **Stay on topic** for fully random swaps.
+
+## Collecting ratings (👍/👎)
+Votes are always saved on the visitor's device and used immediately to avoid remixes/word-pairs they disliked. To learn from **everyone**:
+1. Create a Google Form with four short-answer questions: *Headline, Vote, Mode, Topic*. Link it to a Google Sheet.
+2. Form ⋮ menu → **Get pre-filled link**, fill each field with any text, click Get link, and read the `entry.NNNN` ids from the URL.
+3. Edit `site/config.js`: `formUrl` = the form's `.../formResponse` URL, and `fields` = the four `entry.NNNN` ids.
+4. In the Sheet: File → Share → **Publish to web** → the response sheet as **CSV**; copy the link.
+5. Repo → Settings → Secrets and variables → Actions → **Variables** → `RATINGS_CSV_URL` = that link.
+
+The daily build runs `scripts/build-blocklist.mjs`, which blocks headlines that get repeated 👎 and word-junctions that only exist because of a remix and keep getting 👎. Run it locally with `RATINGS_CSV_URL=… npm run blocklist`.

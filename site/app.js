@@ -57,7 +57,18 @@ function poster(el, text, label) {
   dl.className = "pin dl"; dl.textContent = "⬇ PNG"; dl.title = "Download poster as PNG";
   dl.onclick = e => { e.stopPropagation(); downloadPoster(el, text, label); };
   el.onclick = () => navigator.clipboard && navigator.clipboard.writeText(text);
-  const bar = document.createElement("div"); bar.className = "bar"; bar.append(dl, pin);
+  const up = document.createElement("button"), down = document.createElement("button");
+  up.className = down.className = "pin vote"; up.textContent = "👍"; down.textContent = "👎";
+  up.title = "Good remix"; down.title = "Bad remix – show me another";
+  const mark = () => { const v = Ratings.get(text); up.classList.toggle("on", v > 0); down.classList.toggle("on", v < 0); };
+  up.onclick = e => { e.stopPropagation(); Ratings.vote(text, 1, $("mode").value, $("tag").value); mark(); stats(); };
+  down.onclick = e => {
+    e.stopPropagation(); Ratings.vote(text, -1, $("mode").value, $("tag").value); stats();
+    const next = Remix.generate(pool(), opts(1)).filter(t => t !== text)[0];       // swap in a fresh one
+    if (next) { el.classList.add("swap"); setTimeout(() => { poster(el, next, label); el.classList.remove("swap"); }, 180); } else mark();
+  };
+  mark();
+  const bar = document.createElement("div"); bar.className = "bar"; bar.append(up, down, dl, pin);
   el.append(tag, txt, bar);
   el.style.setProperty("--tilt", (el.classList.contains("hero") ? 0 : (Math.random() * 3 - 1.5)) + "deg");
   fit(el);
@@ -66,17 +77,20 @@ function renderSaved() {
   $("saved").innerHTML = "";
   saved.forEach(s => { const e = document.createElement("span"); e.textContent = s; e.onclick = () => navigator.clipboard && navigator.clipboard.writeText(s); $("saved").append(e); });
 }
+const opts = n => ({ mode: $("mode").value, n, seed: $("seed").value, topic: $("topic").checked, avoid: Ratings.avoid() });
+function stats() { const s = Ratings.stats(); $("rated").textContent = s.up + s.down ? `You've rated ${s.up + s.down} (${s.up} 👍 · ${s.down} 👎)` : ""; }
 const LABELS = ["EXCLUSIVE", "SHOCK", "LATEST", "EXTRA!", "BREAKING", "SPECIAL", "SCANDAL", "REVEALED"];
 function run() {
   const heads = pool();
-  const out = Remix.generate(heads, { mode: $("mode").value, n: 7, seed: $("seed").value });
+  const out = Remix.generate(heads, opts(7));
   $("grid").innerHTML = "";
   if (!out.length) { $("hero").innerHTML = `<div class="empty">NO NEWS TODAY!<br><small>Try fewer filters.</small></div>`; return; }
   poster($("hero"), out[0], "FRONT PAGE");
   out.slice(1).forEach((t, i) => { const a = document.createElement("article"); a.className = "poster"; $("grid").append(a); poster(a, t, LABELS[i % LABELS.length]); });
 }
-(document.fonts ? document.fonts.load("40px Anton") : Promise.resolve()).catch(()=>{}).then(() => fetch("headlines.json")).then(r => r.json()).then(d => {
-  rows = d.rows;
+const load = u => fetch(u).then(r => r.json());
+(document.fonts ? document.fonts.load("40px Anton") : Promise.resolve()).catch(()=>{}).then(() => Promise.all([load("headlines.json"), load("blocklist.json").catch(() => null)])).then(([d, block]) => {
+  rows = d.rows; Ratings.init(rows, block); stats();
   $("meta").textContent = `${d.count} headlines in the archive`;
   $("date").textContent = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   fill("pub", uniq(rows.map(r => r.p)).sort());
@@ -86,4 +100,6 @@ function run() {
 });
 $("go").onclick = run;
 $("seed").onkeydown = e => e.key === "Enter" && run();
-["pub", "year", "tag", "mode"].forEach(i => $(i).onchange = run);
+["pub", "year", "tag", "mode", "topic"].forEach(i => $(i).onchange = run);
+
+$("export").onclick = () => { const b = new Blob([Ratings.exportCsv()], { type: "text/csv" }), l = document.createElement("a"); l.href = URL.createObjectURL(b); l.download = "my-ratings.csv"; l.click(); };

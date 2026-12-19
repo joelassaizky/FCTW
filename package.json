@@ -1,1 +1,1 @@
-{"name":"headline-remix","private":true,"type":"module","scripts":{"test":"node scripts/test.mjs","tag":"node scripts/tag.mjs","fetch":"node scripts/fetch-airtable.mjs","serve":"python3 -m http.server -d site 8000"},"devDependencies":{"compromise":"^14.21.0"}}
+{"name":"headline-remix","private":true,"type":"module","scripts":{"test":"node scripts/test.mjs","blocklist":"node scripts/build-blocklist.mjs","tag":"node scripts/tag.mjs","fetch":"node scripts/fetch-airtable.mjs","serve":"python3 -m http.server -d site 8000"},"devDependencies":{"compromise":"^14.21.0"}}
