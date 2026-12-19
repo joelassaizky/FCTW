@@ -6,7 +6,7 @@ const fill = (id, vals) => vals.forEach(v => $(id).add(new Option(v, v)));
 
 function pool() {
   const p = $("pub").value, y = $("year").value, t = $("tag").value;
-  return rows.filter(r => (!p || r.p === p) && (!y || String(r.y) === y) && (!t || r.t.includes(t))).map(r => r.h);
+  return rows.filter(r => (!p || r.p === p) && (!y || String(r.y) === y) && (!t || r.t.includes(t)));
 }
 function fit(el) {            // shrink text until it fits its poster
   const box = el.parentElement; let s = el.classList.contains("hero") ? 130 : 44;

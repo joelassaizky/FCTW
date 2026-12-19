@@ -17,6 +17,9 @@ jobs:
         env: { AIRTABLE_TOKEN: "${{ secrets.AIRTABLE_TOKEN }}", AIRTABLE_FIELD: "${{ vars.AIRTABLE_FIELD }}" }
         run: |
           if [ -n "$AIRTABLE_TOKEN" ]; then node scripts/fetch-airtable.mjs; else echo "No token - using committed headlines.json"; fi
+      - run: npm ci
+      - name: Tag parts of speech
+        run: node scripts/tag.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }

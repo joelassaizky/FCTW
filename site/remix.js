@@ -1,84 +1,135 @@
-// Pure remix engine (no DOM) so it can be unit-tested in Node.
+// Grammar-aware remix engine (no DOM). Rows are {h: "HEADLINE TEXT", g: "N VB PREP …"} (one POS code per word).
+// Codes: N NP (noun sg/pl) · VB VD VG (verb base/past/-ing) · ADJ ADV · PREP DET CONJ PRON AUX TO NUM · X other · P punctuation
 (function (root) {
   const pick = a => a[Math.floor(Math.random() * a.length)];
-  const words = s => s.replace(/\s+/g, " ").trim().split(" ");
-  const STOP = new Set("A AN THE OF IN ON AT TO FOR AND OR BUT WITH BY FROM AS IS ARE BE THIS THAT IT ITS AFTER OVER INTO MY I YOU".split(" "));
+  const WORD = new Set(["N", "NP", "VB", "VD", "VG", "ADJ", "ADV"]);        // swappable content classes
+  const NPCH = new Set(["DET", "NUM", "ADJ", "N", "NP"]);                    // allowed inside a noun phrase
   const up = w => w.toUpperCase().replace(/[^A-Z0-9']/g, "");
-  const ok = (s, heads, seed) => s.split(" ").length >= 3 && !STOP.has(up(s.split(" ").pop())) && s.length <= 60 && !heads.has(s) && (!seed || s.toUpperCase().includes(seed));
+  const BAD_END = new Set(["PREP", "DET", "CONJ", "TO", "AUX", "ADJ_"]);
+  const BAD_START = new Set(["CONJ"]);
 
-  // Markov chain, order 2 (coherent) or 1 (wilder).
-  function buildMarkov(heads, order) {
-    const next = new Map(), starts = [];
-    for (const h of heads) {
-      const w = words(h);
-      if (w.length <= order) continue;
-      starts.push(w.slice(0, order));
-      for (let i = 0; i + order <= w.length; i++) {
-        const k = w.slice(i, i + order).join(" ");
-        if (!next.has(k)) next.set(k, []);
-        next.get(k).push(i + order < w.length ? w[i + order] : null);
-      }
+  const toks = r => { const w = r.h.split(/\s+/), g = r.g.split(" "); return w.map((x, i) => ({ w: x, g: g[i] })); };
+  const text = t => t.map(x => x.w).join(" ");
+
+  function prepare(rows) {
+    const heads = rows.filter(r => r.g).map(r => ({ ...r, t: toks(r) }));
+    const seen = new Set(heads.map(r => r.h));
+    const tri = new Map(), bi = new Map();
+    const byTag = {}, chunks = [], wt = {};
+    for (const r of heads) {
+      const s = ["^", ...r.t.map(x => x.g), "$"];
+      const inc = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+      for (let i = 0; i + 1 < s.length; i++) inc(bi, s[i] + " " + s[i + 1]);
+      for (let i = 0; i + 2 < s.length; i++) inc(tri, s[i] + " " + s[i + 1] + " " + s[i + 2]);
+      r.t.forEach(x => { const k = up(x.w); (wt[k] = wt[k] || {})[x.g] = (wt[k][x.g] || 0) + 1; });
+      for (const c of nounPhrases(r.t)) chunks.push({ ...c, src: r });
     }
-    return { next, starts, order };
-  }
-  function markov(m, set, seed) {
-    let start = pick(m.starts);
-    if (seed) {
-      const c = [...m.next.keys()].filter(k => k.toUpperCase().includes(seed));
-      if (c.length) start = pick(c).split(" ");
+    // only words the tagger is consistent about may be swapped in (avoids noun/verb mix-ups like RED, COP)
+    for (const [k, c] of Object.entries(wt)) {
+      const tot = Object.values(c).reduce((a, b) => a + b, 0);
+      for (const [g, n] of Object.entries(c)) if (WORD.has(g) && n / tot >= 0.8) (byTag[g] = byTag[g] || []).push(k);
     }
-    const out = [...start];
-    while (out.length < 12) {
-      const n = pick(m.next.get(out.slice(-m.order).join(" ")) || [null]);
-      if (n === null) break;
-      out.push(n);
-    }
-    const s = out.join(" ");
-    return ok(s, set, seed) ? s : null;
+    return { heads, seen, tri, bi, byTag, chunks };
   }
 
-  const withSeed = (heads, seed) => { const m = seed ? heads.filter(h => h.toUpperCase().includes(seed)) : []; return m.length ? m : heads; };
+  // maximal noun phrases: (DET|NUM|ADJ|N|NP)+ ending in a noun
+  function nounPhrases(t) {
+    const out = []; let i = 0;
+    while (i < t.length) {
+      if (!NPCH.has(t[i].g)) { i++; continue; }
+      let j = i; while (j < t.length && NPCH.has(t[j].g)) j++;
+      let e = j; while (e > i && !(t[e - 1].g === "N" || t[e - 1].g === "NP")) e--;
+      if (e > i) out.push({ from: i, to: e, plural: t[e - 1].g === "NP", words: t.slice(i, e) });
+      i = j;
+    }
+    return out;
+  }
 
-  // Crossover: first half of A + second half of B, joined on a word they share.
-  function crossover(heads, set, seed) {
-    const A = words(pick(withSeed(heads, seed))), B = words(pick(heads));
+  // The grammar filter: every tag trigram (and bigram) must already occur in real headlines.
+  const NEG = /^(DON'T|DOESN'T|DIDN'T|CAN'T|WON'T|CANNOT|CAN|WILL|MUST|SHOULD|WOULD|COULD|MAY|MIGHT)$/;
+  function valid(P, tk, seed) {
+    if (tk.length < 3 || tk.length > 8) return false;
+    const s = text(tk);
+    if (P.seen.has(s) || (seed && !s.toUpperCase().includes(seed))) return false;
+    if (BAD_END.has(tk[tk.length - 1].g) || BAD_START.has(tk[0].g)) return false;
+    const g = ["^", ...tk.map(x => x.g), "$"];
+    for (let i = 0; i + 2 < g.length; i++) if ((P.tri.get(g[i] + " " + g[i + 1] + " " + g[i + 2]) || 0) < 2) return false;
+    for (let i = 0; i + 1 < g.length; i++) if ((P.bi.get(g[i] + " " + g[i + 1]) || 0) < 3) return false;
+    let run = 0;
+    for (let i = 0; i < tk.length; i++) {
+      run = tk[i].g === "N" || tk[i].g === "NP" ? run + 1 : 0;
+      if (run > 3) return false;
+      if (i && up(tk[i].w) === up(tk[i - 1].w)) return false;
+      if (i && /^(IS|ARE|WAS|WERE|BE|BEEN|AM)$/.test(tk[i - 1].w.toUpperCase()) && (tk[i].g === "VB" || tk[i].g === "VD" && tk[i - 1].w.toUpperCase() === "BE")) return false;
+      if (i && NEG.test(tk[i - 1].w.toUpperCase()) && tk[i].g !== "VB") return false;   // "DIDN'T FROZEN" -> must be base verb
+    }
+    return true;
+  }
+  const seeded = (P, seed) => { const m = seed ? P.heads.filter(r => r.h.toUpperCase().includes(seed)) : []; return m.length ? m : P.heads; };
+
+  // 1) Phrase swap: trade a whole noun phrase for another of the same number (singular/plural).
+  function phrase(P, seed) {
+    const A = pick(seeded(P, seed)), cs = nounPhrases(A.t);
+    if (!cs.length) return null;
+    const c = pick(cs), repl = pick(P.chunks.filter(k => k.plural === c.plural && k.src !== A));
+    if (!repl) return null;
+    const tk = [...A.t.slice(0, c.from), ...repl.words, ...A.t.slice(c.to)];
+    return valid(P, tk, seed) ? text(tk) : null;
+  }
+
+  // 2) Word swap: replace 1–2 nouns/verbs/adjectives with a word of exactly the same class.
+  function word(P, seed) {
+    const A = pick(seeded(P, seed)), tk = A.t.map(x => ({ ...x }));
+    const slots = tk.map((x, i) => (WORD.has(x.g) ? i : -1)).filter(i => i >= 0);
+    if (!slots.length) return null;
+    const n = Math.random() < 0.6 ? 1 : 2;
+    for (let k = 0; k < n; k++) {
+      const i = pick(slots), cand = (P.byTag[tk[i].g] || []).filter(w => up(w) !== up(tk[i].w));
+      if (cand.length) tk[i].w = pick(cand);
+    }
+    return valid(P, tk, seed) ? text(tk) : null;
+  }
+
+  // 3) Crossover: front of A + back of B, joined on a shared word that has the same class in both.
+  function cross(P, seed) {
+    const A = pick(seeded(P, seed)), B = pick(P.heads);
+    if (A === B) return null;
     const pairs = [];
-    A.forEach((a, i) => B.forEach((b, j) => {
-      if (up(a) && up(a) === up(b) && i < A.length - 1 + 1 && j < B.length) pairs.push([i, j, STOP.has(up(a)) ? 0 : 1]);
-    }));
-    const good = pairs.filter(p => p[2]), use = good.length ? good : pairs;
-    if (!use.length) return null;
-    const [i, j] = pick(use);
-    const s = [...A.slice(0, i + 1), ...B.slice(j + 1)].join(" ");
-    return ok(s, set, seed) && s !== A.join(" ") && s !== B.join(" ") ? s : null;
+    A.t.forEach((a, i) => B.t.forEach((b, j) => { if (up(a.w) && up(a.w) === up(b.w) && a.g === b.g) pairs.push([i, j]); }));
+    if (!pairs.length) return null;
+    const [i, j] = pick(pairs);
+    const tk = [...A.t.slice(0, i + 1), ...B.t.slice(j + 1)];
+    return valid(P, tk, seed) ? text(tk) : null;
   }
 
-  // Swap: replace one word in a headline with a word seen in the same context elsewhere.
-  function swap(heads, set, seed, ctx) {
-    const A = words(pick(withSeed(heads, seed))), i = Math.floor(Math.random() * A.length);
-    const prev = A[i - 1] && up(A[i - 1]), nxt = A[i + 1] && up(A[i + 1]);
-    const c = ctx.filter(x => (prev && x.prev === prev) || (nxt && x.next === nxt)).filter(x => up(x.w) !== up(A[i]));
-    if (!c.length) return null;
-    const B = A.slice(); B[i] = pick(c).w;
-    const s = B.join(" ");
-    return ok(s, set, seed) ? s : null;
+  // 4) Mash: chain over (word, class) states, so a word keeps its grammatical role.
+  function buildChain(P) {
+    const next = new Map(), starts = [];
+    for (const r of P.heads) r.t.forEach((x, i) => {
+      const k = x.w + "|" + x.g;
+      if (!next.has(k)) next.set(k, []);
+      next.get(k).push(r.t[i + 1] || null);
+      if (i === 0) starts.push(x);
+    });
+    return { next, starts };
   }
-  function buildCtx(heads) {
-    const ctx = [];
-    for (const h of heads) { const w = words(h); w.forEach((x, i) => ctx.push({ w: x, prev: w[i - 1] && up(w[i - 1]), next: w[i + 1] && up(w[i + 1]) })); }
-    return ctx;
-  }
-
-  function generate(heads, { mode = "crossover", n = 5, seed = "" } = {}) {
-    seed = seed.trim().toUpperCase();
-    const set = new Set(heads), out = new Set();
-    if (heads.length < 2) return [];
-    const m2 = mode === "markov" && buildMarkov(heads, 2), m1 = mode === "markov" && buildMarkov(heads, 1);
-    const ctx = mode === "swap" && buildCtx(heads);
-    for (let t = 0; t < n * 300 && out.size < n; t++) {
-      const s = mode === "markov" ? markov(t % 3 ? m2 : m1, set, seed) : mode === "swap" ? swap(heads, set, seed, ctx) : crossover(heads, set, seed);
-      if (s) out.add(s);
+  function mash(P, seed, C) {
+    const tk = [pick(C.starts)];
+    while (tk.length < 12) {
+      const last = tk[tk.length - 1], n = pick(C.next.get(last.w + "|" + last.g) || [null]);
+      if (!n) break; tk.push(n);
     }
+    return valid(P, tk, seed) ? text(tk) : null;
+  }
+
+  function generate(rows, { mode = "phrase", n = 5, seed = "" } = {}) {
+    seed = seed.trim().toUpperCase();
+    const P = prepare(rows);
+    if (P.heads.length < 3) return [];
+    const C = mode === "mash" ? buildChain(P) : null;
+    const f = { phrase, word, cross, mash }[mode] || phrase;
+    const out = new Set();
+    for (let t = 0; t < n * 400 && out.size < n; t++) { const s = f(P, seed, C); if (s) out.add(s); }
     return [...out];
   }
   const api = { generate };
