@@ -14,16 +14,19 @@
       <option value="word">Word swap – noun for noun, verb for verb</option>
       <option value="cross">Crossover – two headlines, one shared word</option>
       <option value="mash">Mash – chain that keeps word roles</option>
+      <option value="philosophy">Philosophy – headlines in a thinker's voice</option>
     </select></label>
   <label>Must contain <input id="seed" placeholder="e.g. police"></label>
   <label>Paper <select id="pub"><option value="">Any</option></select></label>
   <label>Year <select id="year"><option value="">Any</option></select></label>
   <label>Tag <select id="tag"><option value="">Any</option></select></label>
+  <label id="voicewrap" hidden>Voice <select id="voice"><option value="">Any thinker</option><option>Plato</option><option>Nietzsche</option><option>Bataille</option><option>Land</option></select></label>
   <label>Make it about… <input id="about" placeholder="e.g. my boss, Zuma, the neighbours"></label>
   <label>That is <select id="plural"><option value="one">one thing</option><option value="many">several</option></select></label>
   <label class="chk"><input type="checkbox" id="topic" checked> Stay on topic</label>
   <button id="go">STOP PRESS! REMIX</button>
 </section>
+<p id="philonote" class="note" hidden>Plato &amp; Nietzsche: vocabulary from short extracts/paraphrases of public-domain translations. <b>Bataille &amp; Land: lines are original, written in their manner — not quotations.</b> Tap 🔍 SOURCES to see what each word came from.</p>
 <details class="dials"><summary>Style dials</summary>
   <div class="dialrow">
     <label><span>Tame</span><input type="range" id="d-shock" min="0" max="100" value="50"><span>Shocking</span></label>

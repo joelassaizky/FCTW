@@ -82,8 +82,11 @@ function renderSaved() {
   saved.forEach(s => { const e = document.createElement("span"); e.textContent = s; e.onclick = () => navigator.clipboard && navigator.clipboard.writeText(s); $("saved").append(e); });
 }
 const modeName = () => ($("about").value.trim() ? "madlib" : $("mode").value);
+let philo = null;                                                       // sayings fragments, loaded the first time philosophy mode is used
+const philoRows = () => (philo || []).filter(r => !$("voice").value || r.meta.a === $("voice").value);
+const ensurePhilo = () => (philo ? Promise.resolve() : fetch("philosophy.json").then(r => r.json()).then(d => { philo = d.rows; }));
 const dials = () => ({ shock: +$("d-shock").value, pun: +$("d-pun").value, local: +$("d-local").value });
-const opts = n => ({ mode: $("mode").value, n, seed: $("seed").value, topic: $("topic").checked, avoid: Ratings.avoid(), dials: dials(), stats: rows,
+const opts = n => ({ mode: $("mode").value, n, seed: $("seed").value, topic: $("topic").checked, avoid: Ratings.avoid(), dials: dials(), stats: rows, philo: $("mode").value === "philosophy" ? philoRows() : null,
   custom: { text: $("about").value, plural: $("plural").value === "many" } });
 // "Where it came from": the remix colour-coded by source headline, plus the originals.
 function sourcesView(r) {
@@ -94,9 +97,14 @@ function sourcesView(r) {
   const ul = document.createElement("ul");
   if (r.parts.some(p => p.s < 0)) { const li = document.createElement("li"); li.innerHTML = `<i class="chip sy">YOU</i> <b></b> <small>your own words</small>`; li.querySelector("b").textContent = $("about").value.trim().toUpperCase(); ul.append(li); }
   r.sources.forEach((s, i) => {
-    const li = document.createElement("li"), meta = [s.p, s.y].filter(Boolean).join(" · ");
-    li.innerHTML = `<i class="chip s${i % 5}">${i + 1}</i> <b></b> <small></small>`;
+    const li = document.createElement("li"), m = s.meta;
+    const meta = m ? `${m.a} · ${m.work}` : [s.p, s.y].filter(Boolean).join(" · ");
+    li.innerHTML = `<i class="chip s${i % 5}">${i + 1}</i> <b></b> <small></small>` + (m ? `<em class="kind"></em><q></q>` : "");
     li.querySelector("b").textContent = s.h; li.querySelector("small").textContent = meta;
+    if (m) {
+      li.querySelector(".kind").textContent = m.kind === "pastiche" ? " invented in the manner of " + m.a + " – not a quotation" : m.kind === "quote" ? " extract from a public-domain translation" : " paraphrase";
+      li.querySelector("q").textContent = m.full;
+    } else if (r.sources.some(x => x.meta)) li.querySelector("small").textContent += " · headline structure";
     ul.append(li);
   });
   const t = document.createElement("div"); t.className = "srct"; t.textContent = r.sources.length ? "WHERE IT CAME FROM · tap to close" : "TAP TO CLOSE";
@@ -105,13 +113,17 @@ function sourcesView(r) {
 const LBL = { phrase: "Phrase swap", word: "Word swap", cross: "Crossover", mash: "Mash" };
 function stats() { const s = Ratings.stats(); $("rated").textContent = s.up + s.down ? `You've rated ${s.up + s.down} (${s.up} 👍 · ${s.down} 👎)` : ""; }
 const LABELS = ["EXCLUSIVE", "SHOCK", "LATEST", "EXTRA!", "BREAKING", "SPECIAL", "SCANDAL", "REVEALED"];
-function run() {
+function labelFor(r, dflt) { const s = r.sources.find(x => x.meta); return s ? "AFTER " + s.meta.a.toUpperCase() : dflt; }
+async function run() {
+  const isPhilo = $("mode").value === "philosophy" && !$("about").value.trim();
+  $("voicewrap").hidden = $("mode").value !== "philosophy"; $("philonote").hidden = $("mode").value !== "philosophy";
+  if ($("mode").value === "philosophy") await ensurePhilo();
   const heads = pool();
   const out = Remix.generate(heads, opts(7));
   $("grid").innerHTML = "";
   if (!out.length) { $("hero").innerHTML = `<div class="empty">NO NEWS TODAY!<br><small>Try fewer filters.</small></div>`; return; }
-  poster($("hero"), out[0], "FRONT PAGE");
-  out.slice(1).forEach((t, i) => { const a = document.createElement("article"); a.className = "poster"; $("grid").append(a); poster(a, t, LABELS[i % LABELS.length]); });
+  poster($("hero"), out[0], labelFor(out[0], "FRONT PAGE"));
+  out.slice(1).forEach((t, i) => { const a = document.createElement("article"); a.className = "poster"; $("grid").append(a); poster(a, t, labelFor(t, LABELS[i % LABELS.length])); });
 }
 const load = u => fetch(u).then(r => r.json());
 (document.fonts ? document.fonts.load("40px Anton") : Promise.resolve()).catch(()=>{}).then(() => Promise.all([load("headlines.json"), load("blocklist.json").catch(() => null)])).then(([d, block]) => {
@@ -129,6 +141,6 @@ $("go").onclick = run;
 $("seed").onkeydown = $("about").onkeydown = e => e.key === "Enter" && run();
 $("about").onchange = run;
 $("dreset").onclick = () => { ["shock", "pun", "local"].forEach(k => ($("d-" + k).value = 50)); run(); };
-["pub", "year", "tag", "mode", "topic", "plural", "d-shock", "d-pun", "d-local"].forEach(i => $(i).onchange = run);
+["pub", "year", "tag", "mode", "voice", "topic", "plural", "d-shock", "d-pun", "d-local"].forEach(i => $(i).onchange = run);
 
 $("export").onclick = () => { const b = new Blob([Ratings.exportCsv()], { type: "text/csv" }), l = document.createElement("a"); l.href = URL.createObjectURL(b); l.download = "my-ratings.csv"; l.click(); };

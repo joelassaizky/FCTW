@@ -96,3 +96,9 @@ figcaption{font:400 1.3rem var(--display);text-transform:uppercase;letter-spacin
 .tagchip{font:.68rem system-ui;border:1px solid var(--ink);background:#fffbe9;padding:.1rem .4rem;cursor:pointer;color:var(--ink)}.tagchip:hover{background:var(--yellow)}
 #more{font-size:1.1rem}
 @media(max-width:600px){.hb{grid-template-columns:6rem 1fr 1.8rem}.strip{flex-wrap:wrap}}
+
+.note{max-width:70rem;margin:0 auto;padding:0 1rem .6rem;font:.78rem/1.4 system-ui;opacity:.85}
+.src li q{display:block;font:italic .8rem/1.35 var(--body);opacity:.8;margin:.1rem 0 .2rem 1.8rem;quotes:none}
+.src li q::before{content:"\201C"}.src li q::after{content:"\201D"}
+.src .kind{font:700 .62rem system-ui;letter-spacing:.06em;text-transform:uppercase;color:#ffd400;margin-left:.3rem}
+[hidden]{display:none!important}

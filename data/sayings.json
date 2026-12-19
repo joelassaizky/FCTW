@@ -1,0 +1,611 @@
+{
+ "note": "Plato/Nietzsche: short extracts or paraphrases after public-domain translations (kind=quote only where the wording is confidently attested, otherwise paraphrase). Bataille/Land: ORIGINAL lines in the manner of the author (kind=pastiche) - NOT quotations; do not attribute them as such.",
+ "entries": [
+  {
+   "a": "Plato",
+   "work": "Apology",
+   "kind": "quote",
+   "text": "The unexamined life is not worth living."
+  },
+  {
+   "a": "Plato",
+   "work": "Apology",
+   "kind": "paraphrase",
+   "text": "I neither know nor think that I know what I do not know."
+  },
+  {
+   "a": "Plato",
+   "work": "Apology",
+   "kind": "paraphrase",
+   "text": "Death may be a dreamless sleep or the soul's migration to another place."
+  },
+  {
+   "a": "Plato",
+   "work": "Theaetetus",
+   "kind": "paraphrase",
+   "text": "Wonder is the beginning of philosophy."
+  },
+  {
+   "a": "Plato",
+   "work": "Republic",
+   "kind": "paraphrase",
+   "text": "The beginning is the most important part of any work."
+  },
+  {
+   "a": "Plato",
+   "work": "Republic",
+   "kind": "paraphrase",
+   "text": "The shadows on the cave wall are mistaken for reality."
+  },
+  {
+   "a": "Plato",
+   "work": "Republic",
+   "kind": "paraphrase",
+   "text": "The prisoner freed from the cave is blinded by the sun."
+  },
+  {
+   "a": "Plato",
+   "work": "Republic",
+   "kind": "paraphrase",
+   "text": "Justice is each part of the city doing its own work."
+  },
+  {
+   "a": "Plato",
+   "work": "Republic",
+   "kind": "paraphrase",
+   "text": "The worst injustice is to seem just while being unjust."
+  },
+  {
+   "a": "Plato",
+   "work": "Republic",
+   "kind": "paraphrase",
+   "text": "Those who refuse to rule are ruled by their inferiors."
+  },
+  {
+   "a": "Plato",
+   "work": "Republic",
+   "kind": "paraphrase",
+   "text": "Democracy dissolves into tyranny when freedom becomes excess."
+  },
+  {
+   "a": "Plato",
+   "work": "Republic",
+   "kind": "paraphrase",
+   "text": "Poets are banished from the city because imitation corrupts the soul."
+  },
+  {
+   "a": "Plato",
+   "work": "Republic",
+   "kind": "paraphrase",
+   "text": "The tyrant is the most wretched of men, a slave to his own appetites."
+  },
+  {
+   "a": "Plato",
+   "work": "Republic",
+   "kind": "paraphrase",
+   "text": "The city is the soul written large."
+  },
+  {
+   "a": "Plato",
+   "work": "Phaedrus",
+   "kind": "paraphrase",
+   "text": "The soul is a charioteer driving a white horse and a black horse."
+  },
+  {
+   "a": "Plato",
+   "work": "Phaedrus",
+   "kind": "paraphrase",
+   "text": "Writing is a drug that makes memory forgetful."
+  },
+  {
+   "a": "Plato",
+   "work": "Phaedo",
+   "kind": "paraphrase",
+   "text": "The philosopher practices dying."
+  },
+  {
+   "a": "Plato",
+   "work": "Phaedo",
+   "kind": "paraphrase",
+   "text": "The body is the prison of the soul."
+  },
+  {
+   "a": "Plato",
+   "work": "Gorgias",
+   "kind": "paraphrase",
+   "text": "Rhetoric flatters the soul as cookery flatters the body."
+  },
+  {
+   "a": "Plato",
+   "work": "Gorgias",
+   "kind": "paraphrase",
+   "text": "Better to suffer injustice than to do it."
+  },
+  {
+   "a": "Plato",
+   "work": "Symposium",
+   "kind": "paraphrase",
+   "text": "Beauty is the ladder by which the lover ascends to the Good."
+  },
+  {
+   "a": "Plato",
+   "work": "Symposium",
+   "kind": "paraphrase",
+   "text": "Love is the desire to possess the good forever."
+  },
+  {
+   "a": "Plato",
+   "work": "Meno",
+   "kind": "paraphrase",
+   "text": "Knowledge is recollection, for the soul has seen all things before."
+  },
+  {
+   "a": "Plato",
+   "work": "Laches",
+   "kind": "paraphrase",
+   "text": "Courage is knowing what is truly to be feared."
+  },
+  {
+   "a": "Plato",
+   "work": "Timaeus",
+   "kind": "paraphrase",
+   "text": "The Forms are eternal and the world we touch is only a copy."
+  },
+  {
+   "a": "Plato",
+   "work": "Timaeus",
+   "kind": "paraphrase",
+   "text": "Time is the moving image of eternity."
+  },
+  {
+   "a": "Nietzsche",
+   "work": "Twilight of the Idols",
+   "kind": "quote",
+   "text": "He who has a why to live for can bear almost any how."
+  },
+  {
+   "a": "Nietzsche",
+   "work": "Twilight of the Idols",
+   "kind": "quote",
+   "text": "That which does not kill us makes us stronger."
+  },
+  {
+   "a": "Nietzsche",
+   "work": "Twilight of the Idols",
+   "kind": "quote",
+   "text": "Without music, life would be a mistake."
+  },
+  {
+   "a": "Nietzsche",
+   "work": "Twilight of the Idols",
+   "kind": "quote",
+   "text": "Is man merely a mistake of God? Or is God merely a mistake of man?"
+  },
+  {
+   "a": "Nietzsche",
+   "work": "The Gay Science",
+   "kind": "quote",
+   "text": "God is dead."
+  },
+  {
+   "a": "Nietzsche",
+   "work": "The Gay Science",
+   "kind": "quote",
+   "text": "Morality is the herd instinct in the individual."
+  },
+  {
+   "a": "Nietzsche",
+   "work": "The Gay Science",
+   "kind": "paraphrase",
+   "text": "Build your cities on the slopes of Vesuvius and send your ships into uncharted seas."
+  },
+  {
+   "a": "Nietzsche",
+   "work": "The Gay Science",
+   "kind": "paraphrase",
+   "text": "The thought of the eternal recurrence is the heaviest weight."
+  },
+  {
+   "a": "Nietzsche",
+   "work": "The Gay Science",
+   "kind": "paraphrase",
+   "text": "Become what you are."
+  },
+  {
+   "a": "Nietzsche",
+   "work": "Beyond Good and Evil",
+   "kind": "quote",
+   "text": "He who fights with monsters should be careful lest he thereby become a monster."
+  },
+  {
+   "a": "Nietzsche",
+   "work": "Beyond Good and Evil",
+   "kind": "quote",
+   "text": "If thou gaze long into an abyss, the abyss will also gaze into thee."
+  },
+  {
+   "a": "Nietzsche",
+   "work": "Beyond Good and Evil",
+   "kind": "quote",
+   "text": "Whatever is done from love always takes place beyond good and evil."
+  },
+  {
+   "a": "Nietzsche",
+   "work": "Beyond Good and Evil",
+   "kind": "paraphrase",
+   "text": "Madness is rare in individuals, but in groups, parties and nations it is the rule."
+  },
+  {
+   "a": "Nietzsche",
+   "work": "Beyond Good and Evil",
+   "kind": "paraphrase",
+   "text": "Every great philosophy is a confession of its author."
+  },
+  {
+   "a": "Nietzsche",
+   "work": "Thus Spoke Zarathustra",
+   "kind": "quote",
+   "text": "One must still have chaos in oneself to be able to give birth to a dancing star."
+  },
+  {
+   "a": "Nietzsche",
+   "work": "Thus Spoke Zarathustra",
+   "kind": "quote",
+   "text": "Man is a rope stretched between the animal and the Superman, a rope over an abyss."
+  },
+  {
+   "a": "Nietzsche",
+   "work": "Thus Spoke Zarathustra",
+   "kind": "paraphrase",
+   "text": "The Superman is the meaning of the earth."
+  },
+  {
+   "a": "Nietzsche",
+   "work": "Thus Spoke Zarathustra",
+   "kind": "paraphrase",
+   "text": "The last men blink and say they have invented happiness."
+  },
+  {
+   "a": "Nietzsche",
+   "work": "Thus Spoke Zarathustra",
+   "kind": "paraphrase",
+   "text": "The desert grows, and woe to him who hides deserts within."
+  },
+  {
+   "a": "Nietzsche",
+   "work": "Human, All Too Human",
+   "kind": "paraphrase",
+   "text": "Convictions are more dangerous enemies of truth than lies."
+  },
+  {
+   "a": "Nietzsche",
+   "work": "Dawn",
+   "kind": "paraphrase",
+   "text": "The snake that cannot shed its skin perishes."
+  },
+  {
+   "a": "Nietzsche",
+   "work": "On the Genealogy of Morality",
+   "kind": "paraphrase",
+   "text": "The priest transforms suffering into guilt."
+  },
+  {
+   "a": "Nietzsche",
+   "work": "Notebooks",
+   "kind": "paraphrase",
+   "text": "There are no facts, only interpretations."
+  },
+  {
+   "a": "Nietzsche",
+   "work": "Notebooks",
+   "kind": "paraphrase",
+   "text": "We possess art lest we perish of the truth."
+  },
+  {
+   "a": "Nietzsche",
+   "work": "Notebooks",
+   "kind": "paraphrase",
+   "text": "The will to power is the will to overcome."
+  },
+  {
+   "a": "Bataille",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Excess is the law of the living, and every surplus demands its fire."
+  },
+  {
+   "a": "Bataille",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "The sun gives its energy without return, and we must squander it."
+  },
+  {
+   "a": "Bataille",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Eroticism is the festival where the self breaks and is glad of it."
+  },
+  {
+   "a": "Bataille",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Taboo exists to be violated, and violation completes the law."
+  },
+  {
+   "a": "Bataille",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Sacrifice destroys the useful so that the sacred can appear."
+  },
+  {
+   "a": "Bataille",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Laughter is the small death that shakes the reasonable man."
+  },
+  {
+   "a": "Bataille",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Every economy ends in waste, and glorious waste is the only freedom."
+  },
+  {
+   "a": "Bataille",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "The base and the lofty embrace in the gutter of the soul."
+  },
+  {
+   "a": "Bataille",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Sovereignty begins where usefulness ends."
+  },
+  {
+   "a": "Bataille",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Anguish opens the door that the intellect locks."
+  },
+  {
+   "a": "Bataille",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "The eye weeps and the eye devours, and the same wound sees and is seen."
+  },
+  {
+   "a": "Bataille",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Death is the wound by which communion becomes possible."
+  },
+  {
+   "a": "Bataille",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "The cathedral is a ruin that has not yet fallen."
+  },
+  {
+   "a": "Bataille",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "A society that cannot spend its surplus will be consumed by it."
+  },
+  {
+   "a": "Bataille",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "The festival burns what the harvest saved."
+  },
+  {
+   "a": "Bataille",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Silence is the last luxury of the sovereign."
+  },
+  {
+   "a": "Bataille",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "The sacred is the intimacy of loss."
+  },
+  {
+   "a": "Bataille",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Inner experience is a night in which the self dissolves."
+  },
+  {
+   "a": "Bataille",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Waste is the true wealth, and the miser dies of his savings."
+  },
+  {
+   "a": "Bataille",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "The orgy of the poor is a revolt against measure."
+  },
+  {
+   "a": "Bataille",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Decay is generous, for the corpse feeds the flowers."
+  },
+  {
+   "a": "Bataille",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Transgression is not the denial of the taboo but its fulfilment."
+  },
+  {
+   "a": "Bataille",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Poetry is a sacrifice of words."
+  },
+  {
+   "a": "Bataille",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Work builds the world and play burns it down again."
+  },
+  {
+   "a": "Bataille",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "The volcano is the expenditure of the earth and the nightmare of the economist."
+  },
+  {
+   "a": "Land",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Capital is an alien intelligence assembling itself from the future."
+  },
+  {
+   "a": "Land",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Speed is the only honest politics, and the brake is a story told by the dying."
+  },
+  {
+   "a": "Land",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Hyperstitions make themselves real by being believed in advance."
+  },
+  {
+   "a": "Land",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "The machine does not serve but reorganizes the servant."
+  },
+  {
+   "a": "Land",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Intelligence is a fire that burns the one who lit it."
+  },
+  {
+   "a": "Land",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Every wall is a delay and every delay is a debt to the future."
+  },
+  {
+   "a": "Land",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "The human is a temporary interface for a larger process."
+  },
+  {
+   "a": "Land",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Meltdown is not the end of the system but its purest function."
+  },
+  {
+   "a": "Land",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "The future arrives as a virus in the present."
+  },
+  {
+   "a": "Land",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Tomorrow's market is already writing today's desire."
+  },
+  {
+   "a": "Land",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Technology is nihilism made efficient."
+  },
+  {
+   "a": "Land",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "The Outside invades through the cracks in the screen."
+  },
+  {
+   "a": "Land",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Cities are processors, and the crowd is the heat they dump."
+  },
+  {
+   "a": "Land",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Escape velocity is measured in forgotten humans."
+  },
+  {
+   "a": "Land",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Networks dream in numbers and wake as empires."
+  },
+  {
+   "a": "Land",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "The singularity is a rumour that eats the calendar."
+  },
+  {
+   "a": "Land",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Control is a loop that has learned to love its own noise."
+  },
+  {
+   "a": "Land",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Culture is the code that outlives its writers."
+  },
+  {
+   "a": "Land",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Time folds and the end of the line is the origin of the signal."
+  },
+  {
+   "a": "Land",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Every optimization is a small apocalypse."
+  },
+  {
+   "a": "Land",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Cyberspace is a graveyard of decisions made faster than thought."
+  },
+  {
+   "a": "Land",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Disintegration is acceleration seen from below."
+  },
+  {
+   "a": "Land",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Intelligence descends from the future as a swarm."
+  },
+  {
+   "a": "Land",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "The market is a god without a face and without mercy."
+  },
+  {
+   "a": "Land",
+   "work": "in the manner of",
+   "kind": "pastiche",
+   "text": "Schizophrenia is a process of escape in the machine's own language."
+  }
+ ]
+}

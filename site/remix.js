@@ -20,7 +20,7 @@
 
   // rows = the pool to draw words/phrases from (may be filtered); statRows = the whole archive, used to learn grammar
   // statistics so a small filtered pool (e.g. one paper + one year) still gets sensible grammar checks.
-  function prepare(rows, statRows) {
+  function prepare(rows, statRows, philo) {
     const all = (statRows || rows).filter(r => r.g).map(r => ({ ...r, topics: r.t || [] }));
     all.forEach(h => (h.t = toks(h)));
     const byH = new Map(all.map(h => [h.h, h]));
@@ -44,7 +44,25 @@
     // only words the tagger is consistent about may be swapped in (avoids noun/verb mix-ups like RED, COP)
     const solid = (w, g) => { const c = wt[up(w)], tot = Object.values(c).reduce((a, b) => a + b, 0); return c[g] / tot >= 0.8; };
     for (const r of heads) for (const x of r.t) if (WORD.has(x.g) && solid(x.w, x.g)) (byTag[x.g] = byTag[x.g] || []).push({ w: x.w, src: r });
-    return { heads, seen, tri, bi, byTag, chunks, pairs, chains: {} };
+    return { heads, seen, tri, bi, byTag, chunks, pairs, chains: {}, V: prepareVoice(philo) };
+  }
+
+  // Philosophy voice: fragments of sayings, tagged the same way as headlines, used as a second word/phrase source.
+  // Fragments are grouped by author so each result speaks in ONE voice.
+  function prepareVoice(philo) {
+    if (!philo || !philo.length) return null;
+    const all = philo.filter(r => r.g).map(r => ({ ...r, topics: r.t || [], tp: [], fl: {} }));
+    all.forEach(h => (h.t = toks(h)));
+    const group = heads => {
+      const wt = {}, byTag = {}, chunks = [];
+      for (const r of heads) { r.t.forEach(x => { const k = up(x.w); (wt[k] = wt[k] || {})[x.g] = (wt[k][x.g] || 0) + 1; }); for (const c of nounPhrases(r.t)) chunks.push({ ...c, src: r }); }
+      for (const r of heads) for (const x of r.t) if (WORD.has(x.g)) { const c = wt[up(x.w)], tot = Object.values(c).reduce((a, b) => a + b, 0); if (c[x.g] / tot >= 0.8) (byTag[x.g] = byTag[x.g] || []).push({ w: x.w, src: r }); }
+      return { heads, byTag, chunks, chain: null };
+    };
+    const by = {}; all.forEach(r => (by[r.meta ? r.meta.a : "?"] = by[r.meta ? r.meta.a : "?"] || []).push(r));
+    const flat = t => " " + t.toUpperCase().replace(/[^A-Z0-9' -]+/g, " ").replace(/\s+/g, " ").trim() + " ";
+    const fulls = [...new Set(all.map(r => r.meta && r.meta.full).filter(Boolean))].map(flat);
+    return { groups: Object.values(by).map(group), fulls, flat };
   }
 
   // maximal noun phrases: (DET|NUM|ADJ|N|NP)+ ending in a noun
@@ -73,7 +91,7 @@
     return false;
   }
   const NEG = /^(DON'T|DOESN'T|DIDN'T|CAN'T|WON'T|CANNOT|CAN|WILL|MUST|SHOULD|WOULD|COULD|MAY|MIGHT)$/;
-  function valid(P, tk, seed) {
+  function valid(P, tk, seed, relax) {
     if (tk.length < 3 || tk.length > 8) return false;
     const s = text(tk);
     if (P.seen.has(s) || (seed && !s.toUpperCase().includes(seed))) return false;
@@ -81,10 +99,10 @@
       if (P.avoid.headlines.has(s)) return false;
       for (let i = 1; i < tk.length; i++) if (P.avoid.bigrams.has(up(tk[i - 1].w) + " " + up(tk[i].w))) return false;
     }
-    if (BAD_END.has(tk[tk.length - 1].g) || BAD_START.has(tk[0].g)) return false;
+    if (BAD_END.has(tk[tk.length - 1].g) || BAD_START.has(tk[0].g) || /^(BE|IS|ARE|WAS|WERE|AM|HAS|HAVE|DO|DOES|WOULD|COULD|WILL|NOT|THEE|THOU)$/.test(tk[tk.length - 1].w.toUpperCase())) return false;
     const g = ["^", ...tk.map(x => x.g), "$"];
-    for (let i = 0; i + 2 < g.length; i++) if ((P.tri.get(g[i] + " " + g[i + 1] + " " + g[i + 2]) || 0) < 2) return false;
-    for (let i = 0; i + 1 < g.length; i++) if ((P.bi.get(g[i] + " " + g[i + 1]) || 0) < 3) return false;
+    for (let i = 0; i + 2 < g.length; i++) if ((P.tri.get(g[i] + " " + g[i + 1] + " " + g[i + 2]) || 0) < (relax ? 0 : 2)) return false;
+    for (let i = 0; i + 1 < g.length; i++) if ((P.bi.get(g[i] + " " + g[i + 1]) || 0) < (relax ? 0 : 3)) return false;
     let run = 0;
     for (let i = 0; i < tk.length; i++) {
       run = tk[i].g === "N" || tk[i].g === "NP" ? run + 1 : 0;
@@ -173,36 +191,73 @@
     return valid(P, tk, seed) ? tk : null;
   }
 
+  // 6) Philosophy voice. Either an "aphorism" chained from the thinkers' own clauses, or a real headline's grammar
+  //    with some phrases/words swapped for ones from the sayings (same part of speech, so it still parses like a headline).
+  function voice(P, seed) {
+    const tk = voiceTokens(P, seed);
+    if (!tk) return null;
+    const flat = P.V.flat(text(tk));
+    return P.V.fulls.some(f => f.includes(flat)) ? null : tk;      // never hand back (part of) an original saying
+  }
+  function voiceTokens(P, seed) {
+    if (!P.V) return null;
+    const G = pick(P.V.groups);                                   // one thinker per result
+    if (Math.random() < 0.3) {                                    // aphorism chained from that thinker's own clauses
+      const C = G.chain || (G.chain = buildChain(G.heads)), tk = [pick(C.starts)];
+      while (tk.length < 9) { const l = tk[tk.length - 1], n = pick(C.next.get(l.w + "|" + l.g) || [null]); if (!n) break; tk.push(n); }
+      return valid(P, tk, seed, true) ? tk : null;
+    }
+    // Otherwise: a real headline's grammar, with (almost) all of its content words replaced by the thinker's vocabulary.
+    const A = pick(seeded(P, seed));
+    let tk = A.t.map(x => ({ ...x }));
+    const cs = nounPhrases(tk);
+    if (cs.length && Math.random() < 0.6) {
+      const c = pick(cs), cand = G.chunks.filter(k => k.plural === c.plural);
+      if (cand.length) tk = [...tk.slice(0, c.from), ...pick(cand).words, ...tk.slice(c.to)];
+    }
+    const slots = tk.map((x, i) => (WORD.has(x.g) && x.src && !x.src.meta ? i : -1)).filter(i => i >= 0);
+    while (slots.length) {
+      const i = slots.splice(Math.floor(Math.random() * slots.length), 1)[0], cand = (G.byTag[tk[i].g] || []).filter(x => up(x.w) !== up(tk[i].w));
+      if (!cand.length) return null;
+      const d = pick(cand); tk[i] = { ...tk[i], w: d.w, src: d.src };
+    }
+    if (tk.some(x => x.src && !x.src.meta && (WORD.has(x.g) || x.g === "X" || x.g === "NUM"))) return null;   // no stray headline words (names, possessives…)
+    const ph = tk.filter(x => x.src && x.src.meta).length;
+    if (ph < 2 || ph / tk.length < 0.5) return null;
+    return valid(P, tk, seed) ? tk : null;
+  }
+
   // Build the public result: text, colour-coded parts and the list of real headlines used.
   function result(tk) {
     const sources = [], idx = new Map();
     const parts = tk.map(x => {
       if (!x.src) return { w: x.w, s: -1 };
-      if (!idx.has(x.src)) { idx.set(x.src, sources.length); sources.push({ h: x.src.h, p: x.src.p || null, y: x.src.y || null, topics: x.src.topics, fl: x.src.fl }); }
+      if (!idx.has(x.src)) { idx.set(x.src, sources.length); sources.push({ h: x.src.h, p: x.src.p || null, y: x.src.y || null, topics: x.src.topics, fl: x.src.fl, meta: x.src.meta || null }); }
       return { w: x.w, s: idx.get(x.src) };
     });
     return { text: text(tk), parts, sources };
   }
   // Style dials (0–100, 50 = neutral): probabilistically keep/skip results by how many of their sources carry the dial's tags.
   function accept(dials, r) {
-    if (!r.sources.length) return true;
+    const hs = r.sources.filter(x => !x.meta);        // dials only look at the real headlines
+    if (!hs.length) return true;
     let p = 1;
     for (const k of Object.keys(DIALS)) {
-      const d = dials[k] == null ? 50 : dials[k], f = r.sources.filter(x => x.fl[k]).length / r.sources.length;
+      const d = dials[k] == null ? 50 : dials[k], f = hs.filter(x => x.fl[k]).length / hs.length;
       if (d >= 50) p *= 1 - ((d - 50) / 50) * 0.9 * (1 - f); else p *= 1 - ((50 - d) / 50) * 0.9 * f;
     }
     return Math.random() < p;
   }
 
-  function generate(rows, { mode = "phrase", n = 5, seed = "", topic = true, avoid = null, dials = {}, custom = null, stats = null } = {}) {
+  function generate(rows, { mode = "phrase", n = 5, seed = "", topic = true, avoid = null, dials = {}, custom = null, stats = null, philo = null } = {}) {
     seed = seed.trim().toUpperCase();
-    const P = prepare(rows, stats); P.topic = topic; P.avoid = avoid;
+    const P = prepare(rows, stats, philo); P.topic = topic; P.avoid = avoid;
     if (P.heads.length < 2) return [];
     const cu = custom && custom.text && custom.text.trim() ? { text: custom.text.trim().toUpperCase(), plural: !!custom.plural } : null;
-    const f = cu ? madlib : { phrase, word, cross, mash }[mode] || phrase;
+    const f = cu ? madlib : { phrase, word, cross, mash, philosophy: voice }[mode] || phrase;
     const neutral = Object.keys(DIALS).every(k => dials[k] == null || dials[k] === 50);
     const out = new Map();
-    for (let t = 0, max = n * (neutral ? 400 : 1500); t < max && out.size < n; t++) {
+    for (let t = 0, max = Math.max(3000, n * (neutral ? 400 : 1500)); t < max && out.size < n; t++) {
       const tk = f(P, seed, null, cu); if (!tk) continue;
       const r = result(tk);
       if (!out.has(r.text) && accept(dials, r)) out.set(r.text, r);

@@ -20,6 +20,8 @@ jobs:
       - run: npm ci
       - name: Tag parts of speech
         run: node scripts/tag.mjs
+      - name: Build philosophy fragments from data/sayings.json
+        run: node scripts/build-philosophy.mjs
       - name: Build blocklist from collected ratings (skipped if not configured)
         env: { RATINGS_CSV_URL: "${{ vars.RATINGS_CSV_URL }}" }
         run: node scripts/build-blocklist.mjs

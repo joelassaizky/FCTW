@@ -30,6 +30,21 @@ for (const [pub, y] of [["DAILY SUN", 2012], ["THE STAR", 2013], ["SOWETAN", 201
   }
 }
 
+// philosophy voices: single author per result, never a copy of an original saying, always some philosophy source
+const ph = JSON.parse(readFileSync(new URL("../site/philosophy.json", import.meta.url))).rows;
+const flat = x => " " + x.toUpperCase().replace(/[^A-Z0-9' -]+/g, " ").replace(/\s+/g, " ").trim() + " ";
+const fulls = [...new Set(ph.map(r => flat(r.meta.full)))];
+for (const a of ["Plato", "Nietzsche", "Bataille", "Land", null]) {
+  const r = generate(rows, { mode: "philosophy", n: 8, philo: a ? ph.filter(x => x.meta.a === a) : ph, stats: rows });
+  console.log(`[philosophy ${a || "any"}] ${r.length}/8`, T(r).slice(0, 3));
+  check(r.length >= 5, "philosophy yield " + a);
+  for (const x of r) {
+    const authors = new Set(x.sources.filter(s => s.meta).map(s => s.meta.a));
+    check(authors.size === 1 && (!a || authors.has(a)), `one voice per result (${a}): ${x.text} -> ${[...authors]}`);
+    check(!fulls.some(f => f.includes(flat(x.text))), "copied an original saying: " + x.text);
+  }
+}
+
 // avoid list
 const base = T(generate(rows, { mode: "mash", n: 5 }));
 check(!T(generate(rows, { mode: "mash", n: 30, avoid: { headlines: new Set(base), bigrams: new Set() } })).some(x => base.includes(x)), "avoid.headlines ignored");
